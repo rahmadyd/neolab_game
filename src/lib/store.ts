@@ -298,6 +298,10 @@ function evaluateStickers(
     if (tag.worldId === "logika") {
       grant("st_logika_start");
     }
+    if (tag.worldId === "pemrograman") {
+      if (tag.level >= 1) grant("st_koding_start");
+      if (tag.level >= 10) grant("st_koding_boss");
+    }
   }
   if (tag.starsEarned === 3) {
     grant("st_bintang_sempurna");
@@ -500,7 +504,11 @@ export const useNeoLabStore = create<NeoLabV2Store>()(
                 : Math.min(REVIEW_INTERVALS_DAYS.length - 1, idx + 1);
             nextInterval = REVIEW_INTERVALS_DAYS[nextIdx];
           } else {
-            missedSet.add(att.factKey.replace("x", "×"));
+            missedSet.add(
+              input.worldId === "perkalian"
+                ? att.factKey.replace("x", "×")
+                : att.factKey
+            );
           }
           const nextReview = new Date(now);
           nextReview.setDate(nextReview.getDate() + nextInterval);

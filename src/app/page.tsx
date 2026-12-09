@@ -65,9 +65,9 @@ export default function HomePage() {
                 >
                   <div className="flex items-start gap-4">
                     <WorldIllustration
-                      worldId={world.id}
                       color={world.color}
                       symbol={world.symbol}
+                      textColor={world.darkTextOnColor}
                       size={64}
                     />
                     <div className="min-w-0 space-y-1">

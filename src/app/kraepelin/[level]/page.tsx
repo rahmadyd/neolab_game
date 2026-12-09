@@ -227,42 +227,30 @@ function ActiveKraepelinPlay({
   }, [handleDigitTap]);
 
   const currentLaneAttempts = laneAnswers[laneIdx] ?? [];
+  const lastAttempt = currentLaneAttempts[currentLaneAttempts.length - 1];
 
-  // Build visible 5-number vertical window around active pair
-  // In normal mode (bottom-to-top), digits are indexed 0 (top) .. N (bottom), active pair is (upperIdx, lowerIdx)
-  const visibleWindow = (() => {
-    if (!currentLane) return [];
+  // Slot-machine view: only the two digits being asked about.
+  const activePair = (() => {
+    if (!currentLane || currentLane.expectedAnswers.length === 0) {
+      return { top: 0, bottom: 0, op: "+" as const };
+    }
+    const safePair = Math.min(pairIdx, currentLane.expectedAnswers.length - 1);
+    const op = currentLane.ops[safePair];
     const totalDigits = currentLane.digits.length;
-    if (mode === "balik") {
-      // Top-to-bottom: pairIdx connects digits[pairIdx] and digits[pairIdx+1]
-      const start = Math.max(0, pairIdx - 1);
-      const end = Math.min(totalDigits - 1, start + 4);
-      const rows = [];
-      for (let d = start; d <= end; d++) {
-        rows.push({
-          digitIndex: d,
-          digit: currentLane.digits[d],
-          pairBelowIndex: d < end ? d : null,
-        });
-      }
-      return rows;
+    const a =
+      mode === "balik"
+        ? currentLane.digits[safePair]
+        : currentLane.digits[totalDigits - 1 - safePair];
+    const b =
+      mode === "balik"
+        ? currentLane.digits[safePair + 1]
+        : currentLane.digits[totalDigits - 2 - safePair];
+    let top = mode === "balik" ? a : b;
+    let bottom = mode === "balik" ? b : a;
+    if (op === "-" && top < bottom) {
+      [top, bottom] = [bottom, top];
     }
-    // Normal bottom-to-top: pairIdx connects lowerIdx = totalDigits - 1 - pairIdx & upperIdx = lowerIdx - 1
-    const lowerIdx = totalDigits - 1 - pairIdx;
-    const upperIdx = lowerIdx - 1;
-    const windowTop = Math.max(0, upperIdx - 2);
-    const windowBottom = Math.min(totalDigits - 1, windowTop + 4);
-    const rows = [];
-    for (let d = windowTop; d <= windowBottom; d++) {
-      // Gap below digit d corresponds to pair p where upperIdx == d
-      const gapPair = totalDigits - 2 - d;
-      rows.push({
-        digitIndex: d,
-        digit: currentLane.digits[d],
-        pairBelowIndex: gapPair >= 0 && gapPair < currentLane.expectedAnswers.length ? gapPair : null,
-      });
-    }
-    return rows;
+    return { top, bottom, op };
   })();
 
   return (
@@ -337,7 +325,7 @@ function ActiveKraepelinPlay({
           />
         </div>
 
-        {/* Vertical Number Ladder */}
+        {/* Slot-machine reel: only the pair being asked */}
         <section
           aria-label="Tangga angka Kraepelin"
           className="flex-1 flex items-center justify-center"
@@ -352,77 +340,55 @@ function ActiveKraepelinPlay({
               </p>
             </div>
           ) : (
-            <div className="w-full max-w-[270px] rounded-[26px] border-2 border-[var(--border)] bg-[var(--bg-surface)] px-5 py-4 space-y-1">
-              {visibleWindow.map((row, rowPos) => {
-                const gapPairIdx = row.pairBelowIndex;
-                const isActiveGap = gapPairIdx === pairIdx;
-                const answeredAtt =
-                  gapPairIdx !== null
-                    ? currentLaneAttempts.find((a) => a.pairIndex === gapPairIdx)
-                    : undefined;
-                const opForGap =
-                  gapPairIdx !== null ? currentLane?.ops[gapPairIdx] : undefined;
-
-                // Highlight digits belonging to active pair
-                const isUpperOfActive = gapPairIdx === pairIdx;
-                const prevRowGap =
-                  rowPos > 0 ? visibleWindow[rowPos - 1].pairBelowIndex : null;
-                const isLowerOfActive = prevRowGap === pairIdx;
-                const inActivePair = isUpperOfActive || isLowerOfActive;
-
-                return (
-                  <div key={row.digitIndex}>
-                    <div
-                      className={`h-11 rounded-2xl flex items-center justify-center font-display text-3xl font-bold tabular-nums transition-colors ${
-                        inActivePair
-                          ? "bg-[#5F6CFF] text-white"
-                          : "text-[var(--text-primary)]"
-                      }`}
-                    >
-                      {row.digit}
-                    </div>
-
-                    {rowPos < visibleWindow.length - 1 && (
-                      <div className="h-7 flex items-center justify-between px-3 text-xs font-display font-bold">
-                        <span className="text-[#5F6CFF] w-5 text-center">
-                          {isActiveGap ? opForGap : ""}
-                        </span>
-
-                        {isActiveGap ? (
-                          <span className="px-3 py-0.5 rounded-full bg-[#5F6CFF]/15 text-[#5F6CFF] text-xs font-bold">
-                            satuan = ?
-                          </span>
-                        ) : answeredAtt ? (
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs ${
-                              answeredAtt.correct
-                                ? "bg-[var(--success-soft)] text-[var(--success-text)]"
-                                : "bg-[var(--try-again-soft)] text-[var(--try-again-text)]"
-                            }`}
-                          >
-                            {answeredAtt.correct ? (
-                              <>
-                                <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                                {answeredAtt.userDigit}
-                              </>
-                            ) : (
-                              <>
-                                <X className="w-3.5 h-3.5" aria-hidden="true" />
-                                {answeredAtt.userDigit} (benar{" "}
-                                {answeredAtt.correctDigit})
-                              </>
-                            )}
-                          </span>
-                        ) : (
-                          <span className="text-[var(--border)]">•</span>
-                        )}
-
-                        <span className="w-5" />
-                      </div>
-                    )}
+            <div className="w-full max-w-[280px] rounded-[26px] border-2 border-[var(--border)] bg-[var(--bg-surface)] p-4">
+              <div className="overflow-hidden rounded-[20px] border-2 border-[#5F6CFF]/25 bg-[var(--bg-elevated)] px-3 py-3">
+                <div
+                  key={`${laneIdx}-${pairIdx}-${activePair.top}-${activePair.bottom}`}
+                  className="animate-reel flex flex-col items-center gap-1.5"
+                >
+                  <div className="w-full h-14 rounded-2xl border-2 border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-center font-display text-4xl font-bold tabular-nums">
+                    {activePair.top}
                   </div>
-                );
-              })}
+                  <div className="flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-full bg-[#5F6CFF] text-white font-display font-bold text-lg flex items-center justify-center">
+                      {activePair.op}
+                    </span>
+                    <span className="text-[11px] font-bold text-[var(--text-secondary)]">
+                      satuan = ?
+                    </span>
+                  </div>
+                  <div className="w-full h-14 rounded-2xl border-2 border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-center font-display text-4xl font-bold tabular-nums">
+                    {activePair.bottom}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 min-h-[28px] text-center" aria-live="polite">
+                {lastAttempt ? (
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-sm font-bold ${
+                      lastAttempt.correct
+                        ? "text-[var(--success-text)]"
+                        : "text-[var(--try-again-text)]"
+                    }`}
+                  >
+                    {lastAttempt.correct ? (
+                      <Check className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <X className="w-4 h-4" aria-hidden="true" />
+                    )}
+                    {lastAttempt.correct
+                      ? `${lastAttempt.userDigit} benar!`
+                      : `${lastAttempt.userDigit} (benar ${lastAttempt.correctDigit})`}
+                  </span>
+                ) : (
+                  <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                    {mode === "balik"
+                      ? "Baca dari atas ke bawah"
+                      : "Baca dari bawah ke atas"}
+                  </span>
+                )}
+              </div>
             </div>
           )}
         </section>

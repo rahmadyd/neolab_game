@@ -62,6 +62,10 @@ function WorldMapContent({
 
   const worldId: ClassicWorldId = world.id;
   const totalStars = hydrated ? getWorldStars(profile, worldId) : 0;
+  const modes =
+    worldId === "pemrograman"
+      ? MODES.filter((m) => m.id !== "hilang")
+      : MODES;
 
   const toggleTable = (t: number) => {
     setChosenTables((prev) =>
@@ -244,7 +248,7 @@ function WorldMapContent({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {MODES.map((m) => (
+              {modes.map((m) => (
                 <button
                   key={m.id}
                   type="button"
@@ -323,7 +327,7 @@ function WorldMapContent({
                 Mode Latihan
               </span>
               <div className="grid grid-cols-2 gap-2">
-                {MODES.map((m) => (
+                {modes.map((m) => (
                   <button
                     key={m.id}
                     type="button"

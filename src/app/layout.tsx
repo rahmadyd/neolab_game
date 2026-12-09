@@ -24,7 +24,7 @@ const lexend = Lexend({
 export const metadata: Metadata = {
   title: "NeoLab | Ayo Main Hitung Bareng Neo!",
   description:
-    "Game latihan hitung seru untuk semua usia bersama robot Neo di Pulau Tambah, Gunung Kali, Menara Kraepelin, dan Kota Logika. Tanpa login, tanpa akun, langsung main.",
+    "Game latihan hitung seru untuk semua usia bersama robot Neo di dunia penjumlahan, perkalian, Kraepelin, dan logika. Tanpa login, tanpa akun, langsung main.",
   appleWebApp: {
     capable: true,
     title: "NeoLab",

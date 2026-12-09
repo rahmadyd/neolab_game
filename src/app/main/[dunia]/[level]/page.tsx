@@ -271,7 +271,7 @@ function ActiveGameRunner({
         adaptiveOffset
       );
 
-      if (adapt.steppedUp || adapt.steppedDown) {
+      if (worldId !== "pemrograman" && (adapt.steppedUp || adapt.steppedDown)) {
         setAdaptiveOffset(adapt.nextOffset);
         if (adapt.steppedUp) setConsecutiveCorrect(0);
         if (adapt.steppedDown) setConsecutiveWrong(0);
@@ -508,7 +508,13 @@ function ActiveGameRunner({
             </p>
           )}
 
-          <div className="font-display font-bold tabular-nums text-5xl sm:text-7xl tracking-tight">
+          <div
+            className={
+              worldId === "pemrograman"
+                ? "font-mono font-bold text-left text-base sm:text-lg leading-relaxed whitespace-pre-line rounded-2xl bg-[var(--bg-elevated)] px-4 py-3 max-w-md mx-auto"
+                : "font-display font-bold tabular-nums text-5xl sm:text-7xl tracking-tight"
+            }
+          >
             {currentQuestion.prompt}
           </div>
 

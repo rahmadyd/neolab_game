@@ -6,7 +6,8 @@ export type ClassicWorldId =
   | "pecahan"
   | "persen"
   | "bulat"
-  | "pangkat";
+  | "pangkat"
+  | "pemrograman";
 
 export type WorldId = ClassicWorldId | "kraepelin" | "logika";
 

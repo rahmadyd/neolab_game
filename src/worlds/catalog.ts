@@ -34,8 +34,8 @@ function buildStandardLevels(
 export const WORLDS: WorldConfig[] = [
   {
     id: "penjumlahan",
-    name: "Pulau Tambah",
-    operationLabel: "Penjumlahan",
+    name: "Penjumlahan",
+    operationLabel: "Tambah Cepat",
     symbol: "+",
     color: "#2ED573",
     darkTextOnColor: "#0D2B19",
@@ -56,8 +56,8 @@ export const WORLDS: WorldConfig[] = [
   },
   {
     id: "perkalian",
-    name: "Gunung Kali",
-    operationLabel: "Perkalian",
+    name: "Perkalian",
+    operationLabel: "Kali Cepat",
     symbol: "×",
     color: "#FF9F43",
     darkTextOnColor: "#2B1704",
@@ -78,8 +78,8 @@ export const WORLDS: WorldConfig[] = [
   },
   {
     id: "pengurangan",
-    name: "Lembah Kurang",
-    operationLabel: "Pengurangan",
+    name: "Pengurangan",
+    operationLabel: "Kurang Cepat",
     symbol: "−",
     color: "#54A0FF",
     darkTextOnColor: "#0A203E",
@@ -100,8 +100,8 @@ export const WORLDS: WorldConfig[] = [
   },
   {
     id: "pembagian",
-    name: "Hutan Bagi",
-    operationLabel: "Pembagian",
+    name: "Pembagian",
+    operationLabel: "Bagi Cepat",
     symbol: "÷",
     color: "#A29BFE",
     darkTextOnColor: "#1D1947",
@@ -122,7 +122,7 @@ export const WORLDS: WorldConfig[] = [
   },
   {
     id: "kraepelin",
-    name: "Menara Kraepelin",
+    name: "Kraepelin",
     operationLabel: "Konsentrasi & Tangga Hitung",
     symbol: "⇅",
     color: "#5F6CFF",
@@ -144,7 +144,7 @@ export const WORLDS: WorldConfig[] = [
   },
   {
     id: "logika",
-    name: "Kota Logika",
+    name: "Logika",
     operationLabel: "Penalaran & Teka-teki",
     symbol: "⚖",
     color: "#F9CA24",
@@ -162,9 +162,35 @@ export const WORLDS: WorldConfig[] = [
     })),
   },
   {
+    id: "pemrograman",
+    name: "Pemrograman",
+    operationLabel: "Logika Pemrograman",
+    symbol: ">_",
+    color: "#00B894",
+    darkTextOnColor: "#04241C",
+    available: true,
+    rivalName: "Kode-Bot",
+    levels: buildStandardLevels(
+      [
+        { title: "Urutan Perintah", desc: "Jalankan baris kode dari atas ke bawah" },
+        { title: "Variabel Berubah", desc: "Simpan dan ganti nilai variabel" },
+        { title: "Tukar Nilai", desc: "Tukar isi dua variabel dengan bantuan t" },
+        { title: "Cabang Jika", desc: "Pilih hasil dari kondisi benar atau salah" },
+        { title: "Bos Algoritma I", desc: "Gabungan urutan dan cabang", bossName: "Kode-Bot I" },
+        { title: "Jika Genap", desc: "Kondisi bilangan genap dan ganjil" },
+        { title: "Ulangi Perintah", desc: "Loop sederhana menambah nilai" },
+        { title: "Hitung Total", desc: "Akumulasi nilai di dalam loop" },
+        { title: "Sisa Bagi", desc: "Operator modulo untuk sisa pembagian" },
+        { title: "Bos Kode Akhir", desc: "Loop dan kondisi dalam satu program", bossName: "Raja Algoritma" },
+      ],
+      120,
+      12000
+    ),
+  },
+  {
     id: "pecahan",
-    name: "Kota Pecahan",
-    operationLabel: "Pecahan",
+    name: "Pecahan",
+    operationLabel: "Bagian dari Bilangan",
     symbol: "½",
     color: "#FF6B81",
     darkTextOnColor: "#2D0A10",
@@ -185,7 +211,7 @@ export const WORLDS: WorldConfig[] = [
   },
   {
     id: "persen",
-    name: "Pantai Persen",
+    name: "Persen",
     operationLabel: "Persen & Desimal",
     symbol: "%",
     color: "#00CEC9",
@@ -207,8 +233,8 @@ export const WORLDS: WorldConfig[] = [
   },
   {
     id: "bulat",
-    name: "Kutub Plus-Minus",
-    operationLabel: "Bilangan Bulat",
+    name: "Bilangan Bulat",
+    operationLabel: "Plus-Minus",
     symbol: "±",
     color: "#74B9FF",
     darkTextOnColor: "#0A203E",
@@ -229,7 +255,7 @@ export const WORLDS: WorldConfig[] = [
   },
   {
     id: "pangkat",
-    name: "Galaksi Pangkat",
+    name: "Pangkat",
     operationLabel: "Pangkat & Akar",
     symbol: "x²",
     color: "#FD79A8",
@@ -303,6 +329,8 @@ export const STICKERS: StickerDef[] = [
   { id: "st_kali_boss2", name: "Juara Gunung Kali", description: "Kalahkan Bos Level 10 Gunung Kali.", worldId: "perkalian", color: "#FFD43B" },
   { id: "st_kraepelin_start", name: "Pemanjat Tangga Neo", description: "Selesaikan sesi Menara Kraepelin.", worldId: "kraepelin", color: "#5F6CFF" },
   { id: "st_logika_start", name: "Detektif Kota Logika", description: "Selesaikan teka-teki di Kota Logika.", worldId: "logika", color: "#F9CA24" },
+  { id: "st_koding_start", name: "Pemikir Kode", description: "Selesaikan Level 1 di Lab Kode.", worldId: "pemrograman", color: "#00B894" },
+  { id: "st_koding_boss", name: "Debugger Cilik", description: "Kalahkan Bos Level 10 Lab Kode.", worldId: "pemrograman", color: "#FFD43B" },
   { id: "st_bintang_sempurna", name: "Kolektor 3 Bintang", description: "Raih 3 bintang di level mana saja.", worldId: "all", color: "#6C5CE7" },
 ];
 
@@ -319,6 +347,7 @@ export function isClassicWorldId(id: string): id is ClassicWorldId {
     id === "pecahan" ||
     id === "persen" ||
     id === "bulat" ||
-    id === "pangkat"
+    id === "pangkat" ||
+    id === "pemrograman"
   );
 }
