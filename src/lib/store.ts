@@ -526,14 +526,21 @@ export const useNeoLabStore = create<NeoLabV2Store>()(
           }
         );
 
-        const shared = updateStreakAndMission(
-          active,
-          input.worldId,
-          totalQuestions,
-          starsEarned,
-          input.durationSec,
-          now
-        );
+        const shared =
+          totalQuestions > 0
+            ? updateStreakAndMission(
+                active,
+                input.worldId,
+                totalQuestions,
+                starsEarned,
+                input.durationSec,
+                now
+              )
+            : {
+                streak: active.streak,
+                mission: active.mission,
+                playTimeByDate: active.playTimeByDate,
+              };
 
         const updatedProfile: ChildProfile = {
           ...active,
@@ -609,16 +616,17 @@ export const useNeoLabStore = create<NeoLabV2Store>()(
 
         const curve = analyzeKraepelinCurve(input.laneCorrectCounts);
 
-        const starsEarned =
-          totalAnswered === 0
-            ? 1
-            : accuracy >= 90 && avgPerLane >= 6
-              ? 3
-              : accuracy >= 78
-                ? 2
-                : 1;
-        const coinsEarned =
-          totalCorrect + (starsEarned === 3 ? 20 : starsEarned === 2 ? 12 : 6);
+        const hasAnswers = totalAnswered > 0;
+        const starsEarned = !hasAnswers
+          ? 0
+          : accuracy >= 90 && avgPerLane >= 6
+            ? 3
+            : accuracy >= 78
+              ? 2
+              : 1;
+        const coinsEarned = hasAnswers
+          ? totalCorrect + (starsEarned === 3 ? 20 : starsEarned === 2 ? 12 : 6)
+          : 0;
 
         const prevSameProfile = state.kraepelinHistory.find(
           (h) => h.profileId === active.id
@@ -631,36 +639,46 @@ export const useNeoLabStore = create<NeoLabV2Store>()(
           : null;
 
         const nextLevelProgress = { ...active.levelProgress };
-        const key = `kraepelin:${input.level}`;
-        const prevProg = nextLevelProgress[key];
-        nextLevelProgress[key] = {
-          stars: Math.max(prevProg?.stars ?? 0, starsEarned),
-          bestTimeMs: null,
-          bestAccuracy: Math.max(prevProg?.bestAccuracy ?? 0, accuracy),
+        let nextUnlockedByWorld = active.unlockedLevelByWorld;
+        let nextStickers = active.unlockedStickers;
+        let shared = {
+          streak: active.streak,
+          mission: active.mission,
+          playTimeByDate: active.playTimeByDate,
         };
 
-        const nextUnlockedByWorld = {
-          ...(active.unlockedLevelByWorld ?? {}),
-          kraepelin: Math.max(
-            active.unlockedLevelByWorld?.kraepelin ?? 1,
-            input.level < 10 ? input.level + 1 : 10
-          ),
-        };
+        if (hasAnswers) {
+          const key = `kraepelin:${input.level}`;
+          const prevProg = nextLevelProgress[key];
+          nextLevelProgress[key] = {
+            stars: Math.max(prevProg?.stars ?? 0, starsEarned),
+            bestTimeMs: null,
+            bestAccuracy: Math.max(prevProg?.bestAccuracy ?? 0, accuracy),
+          };
 
-        const { nextStickers } = evaluateStickers(active.unlockedStickers, {
-          worldId: "kraepelin",
-          level: input.level,
-          starsEarned,
-        });
+          nextUnlockedByWorld = {
+            ...(active.unlockedLevelByWorld ?? {}),
+            kraepelin: Math.max(
+              active.unlockedLevelByWorld?.kraepelin ?? 1,
+              input.level < 10 ? input.level + 1 : 10
+            ),
+          };
 
-        const shared = updateStreakAndMission(
-          active,
-          "kraepelin",
-          totalAnswered,
-          starsEarned,
-          input.durationSec,
-          now
-        );
+          nextStickers = evaluateStickers(active.unlockedStickers, {
+            worldId: "kraepelin",
+            level: input.level,
+            starsEarned,
+          }).nextStickers;
+
+          shared = updateStreakAndMission(
+            active,
+            "kraepelin",
+            totalAnswered,
+            starsEarned,
+            input.durationSec,
+            now
+          );
+        }
 
         const updatedProfile: ChildProfile = {
           ...active,
@@ -699,7 +717,9 @@ export const useNeoLabStore = create<NeoLabV2Store>()(
           profiles: { ...state.profiles, [updatedProfile.id]: updatedProfile },
           activeProfileId: updatedProfile.id,
           lastKraepelinResult: result,
-          kraepelinHistory: [result, ...state.kraepelinHistory].slice(0, 20),
+          kraepelinHistory: hasAnswers
+            ? [result, ...state.kraepelinHistory].slice(0, 20)
+            : state.kraepelinHistory,
         });
         return result;
       },

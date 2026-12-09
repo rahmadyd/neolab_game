@@ -68,9 +68,12 @@ export default function KraepelinHasilPage() {
     .map((c, i) => `${i === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
     .join(" ");
 
-  const neoFeedback = res.endLaneDropped
-    ? `Neo: "Keren! Lajur ${res.bestLaneNumber} kamu paling cepat (${res.bestLaneCorrect} benar). Di lajur akhir agak turun, tarik napas pelan dulu sebelum lanjut ya!"`
-    : `Neo: "Mantap! Lajur ${res.bestLaneNumber} paling kencang dengan ${res.bestLaneCorrect} jawaban benar dan ritmemu terjaga!"`;
+  const neoFeedback =
+    res.totalAnswered === 0
+      ? 'Neo: "Belum ada jawaban di sesi ini. Ayo coba satu lajur lagi!"'
+      : res.endLaneDropped
+        ? `Neo: "Keren! Lajur ${res.bestLaneNumber} kamu paling cepat (${res.bestLaneCorrect} benar). Di lajur akhir agak turun, tarik napas pelan dulu sebelum lanjut ya!"`
+        : `Neo: "Mantap! Lajur ${res.bestLaneNumber} paling kencang dengan ${res.bestLaneCorrect} jawaban benar dan ritmemu terjaga!"`;
 
   const nextLevel = Math.min(10, res.level + 1);
   const replayUrl = `/kraepelin/${res.level}?mode=${res.mode}&lajur=${res.laneCount}`;

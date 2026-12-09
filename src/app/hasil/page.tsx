@@ -53,7 +53,9 @@ export default function HasilPage() {
   const showConfetti = !reducedMotion && lastResult.starsEarned === 3;
 
   const neoPraise =
-    lastResult.starsEarned === 3
+    lastResult.totalQuestions === 0
+      ? 'Neo: "Belum ada jawaban di sesi ini. Ayo coba lagi, Neo temani!"'
+      : lastResult.starsEarned === 3
       ? `Neo: "Luar biasa! Kamu dapat 3 bintang di ${world?.name ?? "dunia ini"}!"`
       : lastResult.starsEarned === 2
         ? `Neo: "Hebat! Sedikit lagi dapat 3 bintang!"`
