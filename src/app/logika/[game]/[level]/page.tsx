@@ -13,6 +13,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { BackgroundMusic } from "@/components/BackgroundMusic";
 import { FruitIcon } from "@/components/FruitIcon";
 import { NeoBubble } from "@/components/NeoBubble";
 import { SmartphoneFrame } from "@/components/SmartphoneFrame";
@@ -248,6 +249,7 @@ function ActiveLogikaPlay({
 
   return (
     <SmartphoneFrame>
+      <BackgroundMusic track="game" />
       <div className="min-h-[100dvh] flex flex-col bg-[var(--bg-base)] text-[var(--text-primary)]">
       {/* Top Bar (No Timer!) */}
       <header className="w-full max-w-2xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-2">

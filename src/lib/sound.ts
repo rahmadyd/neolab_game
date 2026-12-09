@@ -1,20 +1,63 @@
 let audioCtx: AudioContext | null = null;
+
+export type MusicTrackId = "landing" | "game";
+
+interface MusicTrack {
+  intervalMs: number;
+  notes: number[];
+  bassNotes: number[];
+  noteDuration: number;
+  gain: number;
+  wave: OscillatorType;
+}
+
+const MUSIC_TRACKS: Record<MusicTrackId, MusicTrack> = {
+  landing: {
+    intervalMs: 520,
+    notes: [
+      523.25, 659.25, 783.99, 880.0, 783.99, 659.25, 587.33, 523.25, 587.33,
+      698.46, 880.0, 783.99, 659.25, 587.33, 523.25, 392.0,
+    ],
+    bassNotes: [130.81, 110.0, 87.31, 98.0],
+    noteDuration: 0.62,
+    gain: 0.016,
+    wave: "sine",
+  },
+  game: {
+    intervalMs: 300,
+    notes: [
+      440.0, 523.25, 659.25, 523.25, 587.33, 698.46, 880.0, 698.46, 659.25,
+      783.99, 987.77, 783.99, 587.33, 698.46, 880.0, 659.25,
+    ],
+    bassNotes: [110.0, 98.0, 87.31, 98.0],
+    noteDuration: 0.26,
+    gain: 0.018,
+    wave: "triangle",
+  },
+};
+
 let musicInterval: ReturnType<typeof setInterval> | null = null;
+let activeTrackId: MusicTrackId | null = null;
+let musicStep = 0;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
-  const Ctx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext })
-      .webkitAudioContext;
-  if (!Ctx) return null;
-  if (!audioCtx) {
-    audioCtx = new Ctx();
+  try {
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) {
+      audioCtx = new Ctx();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  } catch {
+    return null;
   }
-  if (audioCtx.state === "suspended") {
-    audioCtx.resume().catch(() => {});
-  }
-  return audioCtx;
 }
 
 function playTone(
@@ -22,27 +65,31 @@ function playTone(
   durationSec: number,
   type: OscillatorType,
   gainPeak: number,
-  delaySec = 0
+  delaySec = 0,
+  requireRunning = false
 ) {
-  const ctx = getAudioContext();
-  if (!ctx) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (requireRunning && ctx.state !== "running") return;
 
-  const now = ctx.currentTime + delaySec;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
+    const now = ctx.currentTime + delaySec;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
 
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
 
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
 
-  osc.connect(gain);
-  gain.connect(ctx.destination);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
 
-  osc.start(now);
-  osc.stop(now + durationSec + 0.02);
+    osc.start(now);
+    osc.stop(now + durationSec + 0.02);
+  } catch {}
 }
 
 export function playCorrectSound(enabled: boolean) {
@@ -75,22 +122,52 @@ export function playCoinSound(enabled: boolean) {
   playTone(1318.51, 0.14, "sine", 0.06, 0.06);
 }
 
-export function startGentleMusic(enabled: boolean) {
-  stopGentleMusic();
-  if (!enabled) return;
-  const notes = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 392.0, 329.63];
-  let step = 0;
-  musicInterval = setInterval(() => {
-    playTone(notes[step % notes.length], 0.35, "sine", 0.02, 0);
-    step++;
-  }, 550);
+export function resumeAudio() {
+  try {
+    const ctx = getAudioContext();
+    if (ctx && ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+  } catch {}
 }
 
-export function stopGentleMusic() {
+export function startBackgroundMusic(trackId: MusicTrackId) {
+  if (musicInterval && activeTrackId === trackId) return;
+  stopBackgroundMusic();
+  activeTrackId = trackId;
+  musicStep = 0;
+  resumeAudio();
+
+  const track = MUSIC_TRACKS[trackId];
+  const tick = () => {
+    const note = track.notes[musicStep % track.notes.length];
+    playTone(note, track.noteDuration, track.wave, track.gain, 0, true);
+    if (musicStep % 4 === 0) {
+      const bass =
+        track.bassNotes[Math.floor(musicStep / 4) % track.bassNotes.length];
+      playTone(
+        bass,
+        track.noteDuration * 2.5,
+        "sine",
+        track.gain * 0.9,
+        0,
+        true
+      );
+    }
+    musicStep++;
+  };
+
+  tick();
+  musicInterval = setInterval(tick, track.intervalMs);
+}
+
+export function stopBackgroundMusic() {
   if (musicInterval) {
     clearInterval(musicInterval);
     musicInterval = null;
   }
+  activeTrackId = null;
+  musicStep = 0;
 }
 
 export function triggerHaptic(
@@ -98,7 +175,12 @@ export function triggerHaptic(
   pattern: number | number[] = 14
 ) {
   if (!enabled) return;
-  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-    navigator.vibrate(pattern);
-  }
+  try {
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.vibrate === "function"
+    ) {
+      navigator.vibrate(pattern);
+    }
+  } catch {}
 }

@@ -56,7 +56,7 @@ export default function PengaturanPage() {
   const settings = profile?.settings ?? {
     theme: "light",
     soundEnabled: true,
-    musicEnabled: false,
+    musicEnabled: true,
     hapticsEnabled: true,
     smartphoneMode: false,
     fontStyle: "standard",
@@ -136,8 +136,8 @@ export default function PengaturanPage() {
 
           <SwitchRow
             id="v2-music"
-            label="Musik Latar Lembut"
-            description="Melodi pelan saat sedang bermain di dalam level."
+            label="Musik Latar"
+            description="Melodi berbeda di halaman utama dan saat sedang bermain."
             checked={settings.musicEnabled}
             onToggle={() =>
               ensureAndToggle({ musicEnabled: !settings.musicEnabled })

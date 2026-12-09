@@ -35,7 +35,7 @@ import type {
 const DEFAULT_SETTINGS: ProfileSettings = {
   theme: "light",
   soundEnabled: true,
-  musicEnabled: false,
+  musicEnabled: true,
   hapticsEnabled: true,
   smartphoneMode: false,
   fontStyle: "standard",
@@ -904,6 +904,24 @@ export const useNeoLabStore = create<NeoLabV2Store>()(
     }),
     {
       name: "neolab-v2-storage",
+      version: 2,
+      migrate: (persistedState, version) => {
+        const state = persistedState as Partial<NeoLabV2State> | undefined;
+        if (!state?.profiles) {
+          return persistedState as NeoLabV2State;
+        }
+        if (version < 2) {
+          const profiles: Record<string, ChildProfile> = {};
+          for (const [id, profile] of Object.entries(state.profiles)) {
+            profiles[id] = {
+              ...profile,
+              settings: { ...profile.settings, musicEnabled: true },
+            };
+          }
+          return { ...state, profiles } as NeoLabV2State;
+        }
+        return persistedState as NeoLabV2State;
+      },
       onRehydrateStorage: () => (state) => {
         state?.setHydrated(true);
       },

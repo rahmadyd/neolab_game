@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Play, Star } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { BackgroundMusic } from "@/components/BackgroundMusic";
 import { NeoBubble } from "@/components/NeoBubble";
 import { WorldIllustration } from "@/components/WorldIllustration";
 import {
@@ -18,6 +19,7 @@ export default function HomePage() {
 
   return (
     <AppShell>
+      <BackgroundMusic track="landing" />
       <div className="space-y-6">
         {/* Neo Greeting Bubble */}
         <section aria-label="Sapaan Neo">

@@ -16,6 +16,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { BackgroundMusic } from "@/components/BackgroundMusic";
 import { NeoBubble } from "@/components/NeoBubble";
 import { NumericKeypad } from "@/components/NumericKeypad";
 import { SmartphoneFrame } from "@/components/SmartphoneFrame";
@@ -27,8 +28,6 @@ import {
   playCorrectSound,
   playLevelCompleteSound,
   playWrongSound,
-  startGentleMusic,
-  stopGentleMusic,
   triggerHaptic,
 } from "@/lib/sound";
 import { selectActiveProfile, useNeoLabStore } from "@/lib/store";
@@ -112,7 +111,6 @@ function ActiveGameRunner({
   });
 
   const soundEnabled = profile?.settings.soundEnabled ?? true;
-  const musicEnabled = profile?.settings.musicEnabled ?? false;
   const hapticsEnabled = profile?.settings.hapticsEnabled ?? true;
   const smartphoneMode = profile?.settings.smartphoneMode ?? false;
   const showKeypadOnDesktop =
@@ -129,15 +127,6 @@ function ActiveGameRunner({
     questionStartRef.current = now;
     sessionStartRef.current = now;
   }, []);
-
-  useEffect(() => {
-    if (musicEnabled) {
-      startGentleMusic(true);
-    } else {
-      stopGentleMusic();
-    }
-    return () => stopGentleMusic();
-  }, [musicEnabled]);
 
   // 15-minute gentle break reminder check
   useEffect(() => {
@@ -419,6 +408,7 @@ function ActiveGameRunner({
 
   return (
     <SmartphoneFrame>
+      <BackgroundMusic track="game" />
       <div className="min-h-[100dvh] flex flex-col bg-[var(--bg-base)] text-[var(--text-primary)]">
       {/* Top Bar */}
       <header className="w-full max-w-2xl mx-auto px-4 pt-4 pb-2 space-y-3">

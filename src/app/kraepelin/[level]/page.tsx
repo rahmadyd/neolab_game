@@ -4,6 +4,7 @@ import { Suspense, use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
+import { BackgroundMusic } from "@/components/BackgroundMusic";
 import { NeoBubble } from "@/components/NeoBubble";
 import { SmartphoneFrame } from "@/components/SmartphoneFrame";
 import { TimerBar } from "@/components/TimerBar";
@@ -266,6 +267,7 @@ function ActiveKraepelinPlay({
 
   return (
     <SmartphoneFrame>
+      <BackgroundMusic track="game" />
       <div className="min-h-[100dvh] flex flex-col bg-[var(--bg-base)] text-[var(--text-primary)]">
       {/* Focus Header */}
       <header className="w-full max-w-xl mx-auto px-4 pt-4 pb-2 space-y-2.5">
