@@ -152,3 +152,27 @@ test("custom starts preserve the requested pair and then shuffle", () => {
     expect(qs[1].prompt).not.toBe(qs[0].prompt);
   }
 });
+
+import { topics } from "../src/engine/config";
+test("Python topics, difficulty, choices and fill-in questions", () => {
+  for (const topic of topics)
+    for (const difficulty of ["Easy", "Medium"] as const)
+      for (const format of ["Isian", "Pilihan", "Hilang"] as const) {
+        const questions = batch(
+          { ...defaults("pemrograman"), topic, difficulty, format },
+          "python",
+        )();
+        if (topic === "Campuran")
+          expect(
+            new Set(questions.slice(0, 9).map((q) => q.program?.topic)).size,
+          ).toBe(9);
+        for (const q of questions) {
+          expect(q.program?.code.includes("___")).toBe(format === "Hilang");
+          if (topic !== "Campuran") expect(q.program?.topic).toBe(topic);
+          expect(q.program?.steps.length).toBeGreaterThan(1);
+          if (format !== "Isian") expect(new Set(q.options).size).toBe(4);
+          if (q.options) expect(q.options).toContain(q.answer);
+          else expect(q.answer).toMatch(/^\d+$/);
+        }
+      }
+});

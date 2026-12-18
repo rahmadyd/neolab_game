@@ -1,4 +1,5 @@
 "use client";
+import { PythonCode } from "./PythonCode";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useEffectEvent } from "react";
@@ -153,6 +154,7 @@ function Answer({
   const [value, set] = useState(""),
     [help, show] = useState(false);
   const prefs = useSettings((s) => s.settings);
+  const config = useSession((s) => s.config);
   const mode = useSession((s) => s.config?.mode);
   function send(v: string) {
     const ok = submit(id, q, v);
@@ -232,6 +234,13 @@ function Answer({
         <p className="text-center">
           {mode === "balik" ? "↓" : "↑"} Masukkan angka satuan
         </p>
+      )}
+      {q.program && (
+        <PythonCode
+          program={q.program}
+          difficulty={config?.difficulty}
+          guide={!config?.seconds && config?.format === "Isian"}
+        />
       )}
       {q.logic && <Puzzle current={q.logic} />}
       {q.options ? (

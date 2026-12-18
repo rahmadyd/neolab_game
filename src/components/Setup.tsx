@@ -12,18 +12,14 @@ import {
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { isClassicWorldId } from "@/worlds/catalog";
-import {
-  defaults,
-  validate,
-  topics,
-  type Game,
-  type Config,
-} from "@/engine/config";
+import { defaults, validate, type Game, type Config } from "@/engine/config";
 import { useSession, configure, startSession } from "@/lib/session";
 
 import { paths, useGame, title, Frame, Intro, Fallback } from "./Practice";
+import { ProgramSetup } from "./ProgramSetup";
 export function Setup() {
   const game = useGame();
+  if (game === "pemrograman") return <ProgramSetup />;
   return game ? <Form key={game} game={game} /> : <Fallback />;
 }
 function Form({ game: g }: { game: Game }) {
@@ -396,13 +392,6 @@ function Form({ game: g }: { game: Game }) {
                     ["10", "20", "30", "50", "100", "Tanpa batas"],
                   )
                 )}
-                {g === "pemrograman" &&
-                  choice(
-                    "topic",
-                    "Topik",
-                    topics.map((_, i) => i + 1),
-                    topics,
-                  )}
                 {g === "persen" &&
                   choice("op", "Jenis", [
                     "Dasar",
@@ -439,7 +428,7 @@ function Form({ game: g }: { game: Game }) {
                     </button>
                   </div>
                 )}
-                {classic && !["persen", "pemrograman"].includes(g) && (
+                {classic && !["persen"].includes(g) && (
                   <>
                     {num("min", range + " minimum")}
                     {num("max", range + " maksimum")}
@@ -485,7 +474,7 @@ function Form({ game: g }: { game: Game }) {
                   choice(
                     "format",
                     "Bentuk soal",
-                    ["pangkat", "persen", "pemrograman"].includes(g)
+                    ["pangkat", "persen"].includes(g)
                       ? ["Isian", "Pilihan"]
                       : ["Isian", "Pilihan", "Hilang", "Campuran"],
                   )}

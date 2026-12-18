@@ -23,24 +23,25 @@ export type Config = {
   simple: boolean;
   low: number;
   high: number;
-  topic: number;
+  topic: Topic;
+  difficulty: "Easy" | "Medium";
   complexity: number;
   columns: number;
   mode: KraepelinModeId;
 };
 export const topics = [
-  "Urutan",
   "Variabel",
-  "Tukar nilai",
+  "Operator",
   "Percabangan",
-  "Kondisi bertahap",
-  "Genap",
   "Perulangan",
-  "Akumulasi",
-  "Modulo",
-  "Simulasi",
-  "Cari kesalahan",
-];
+  "Logika Boolean",
+  "Array",
+  "Fungsi",
+  "String",
+  "Debugging",
+  "Campuran",
+] as const;
+export type Topic = (typeof topics)[number];
 export function defaults(game: Game): Config {
   return {
     game,
@@ -59,7 +60,8 @@ export function defaults(game: Game): Config {
     simple: false,
     low: 2,
     high: 3,
-    topic: 1,
+    topic: "Variabel",
+    difficulty: "Easy",
     complexity: 2,
     columns: 4,
     mode: "tangga",
@@ -77,7 +79,8 @@ export function validate(c: Config) {
     !between(c.columns, 1, 30) ||
     !between(c.count, 0, 100) ||
     !between(c.seconds, c.game === "kraepelin" ? 1 : 0, 3600) ||
-    !between(c.topic, 1, 11) ||
+    !topics.includes(c.topic) ||
+    !["Easy", "Medium"].includes(c.difficulty) ||
     !between(c.complexity, 1, 10)
   )
     return "Periksa batas angka, jumlah soal dan waktu.";

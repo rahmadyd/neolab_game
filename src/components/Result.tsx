@@ -1,11 +1,12 @@
 "use client";
+import { PythonCode } from "./PythonCode";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Puzzle } from "./Puzzle";
 import { useSession, restartSession } from "@/lib/session";
 
 import { paths, title, Frame, Intro, Back, Fallback } from "./Practice";
-import { analyzeKraepelinCurve } from "@/engine/kraepelin";
+import { KraepelinCurve } from "./KraepelinCurve";
 export function Result() {
   const s = useSession(),
     router = useRouter(),
@@ -17,11 +18,6 @@ export function Result() {
     total = s.attempts.length,
     wrong = s.attempts.filter((a) => !a.ok),
     correct = total - wrong.length;
-  const lanes = Array.from(
-    { length: c.columns },
-    (_, i) => s.attempts.filter((a) => a.q.lane === i && a.ok).length,
-  );
-  const analysis = analyzeKraepelinCurve(lanes);
   function again(retry = false) {
     if (restartSession(s.id, retry)) router.replace(urls.play);
   }
@@ -32,7 +28,24 @@ export function Result() {
       </Link>
       <Intro>Hasil latihan {title(c.game)}</Intro>
       <section className="stack panel">
+        {c.game === "pemrograman" && (
+          <p>
+            {c.topic} · {c.difficulty}
+          </p>
+        )}
         {s.deadline > 0 && s.elapsed >= s.deadline && <h2>Waktu habis</h2>}
+        {c.game === "kraepelin" && !s.retry && (
+          <KraepelinCurve
+            key={s.id}
+            attempts={s.attempts}
+            columns={
+              s.elapsed >= s.deadline
+                ? c.columns
+                : (s.queue[s.index]?.lane ?? 0) + 1
+            }
+            seconds={c.seconds}
+          />
+        )}
         <div className="grid grid-cols-2 gap-2">
           {Object.entries({
             Dijawab: total,
@@ -57,17 +70,6 @@ export function Result() {
             </div>
           ))}
         </div>
-        {c.game === "kraepelin" && !s.retry && (
-          <div>
-            <h2>{analysis.stabilityLabel}</h2>Kolom terbaik{" "}
-            {analysis.bestLaneNumber} · {analysis.bestLaneCorrect} benar
-            {lanes.map((n, i) => (
-              <div key={i}>
-                {i + 1} <progress max={26} value={n} /> {n}
-              </div>
-            ))}
-          </div>
-        )}
         <button className="go" onClick={() => again()}>
           Main Lagi
         </button>
@@ -83,6 +85,7 @@ export function Result() {
         {wrong.map(({ q, value }, i) => (
           <article className="panel whitespace-pre-wrap" key={i}>
             <strong>{q.prompt}</strong>
+            {q.program && <PythonCode program={q.program} />}
             {q.logic && <Puzzle current={q.logic} />}
             <p>
               Jawabanmu {value} · Benar {q.answer}

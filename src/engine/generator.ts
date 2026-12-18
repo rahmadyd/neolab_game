@@ -1,6 +1,6 @@
 import { createSeededRng, randInt, shuffle } from "./generators/rng";
 import { logikaSource } from "./logika";
-import { programSource } from "./program";
+import { programSource, type Program } from "./program";
 import { kraepelinSource } from "./kraepelin";
 import { validate, type Config } from "./config";
 import { isClassicWorldId } from "@/worlds/catalog";
@@ -11,6 +11,7 @@ export type Question = {
   answer: string;
   options?: string[];
   logic?: LogikaQuestion;
+  program?: Program;
   visual?: GeneratedQuestion;
   detail: string;
   simple?: boolean;
@@ -49,7 +50,7 @@ export function batch(c: Config, seed: string) {
   const rng = createSeededRng(seed),
     int = (a: number, b: number) => randInt(a, b, rng);
   const logic = logikaSource(rng),
-    program = programSource(rng),
+    program = programSource(rng, c),
     lane = kraepelinSource(rng);
   const g = c.game,
     width = c.max - c.min + 1;
@@ -157,27 +158,8 @@ export function batch(c: Config, seed: string) {
       c.format === "Campuran"
         ? int(0, 3)
         : ["Isian", "Pilihan", "Hilang"].indexOf(c.format);
-    if (g === "pemrograman") {
-      const p = program(c.topic);
-      prompt = p.prompt;
-      answer = String(p.answer);
-      hint = p.hint;
-      detail = p.steps.join(" ");
-      if (c.topic === 11) {
-        a = int(1, 20);
-        b = int(2, 8);
-        prompt =
-          "Perbaiki keluaran yang salah\nx = " +
-          a +
-          "\nx = x × " +
-          b +
-          "\nKeluaran tertulis " +
-          (a * b + 1);
-        answer = String(a * b);
-        detail = a + " × " + b + " = " + answer;
-        hint = "Gunakan perkalian.";
-      }
-    } else if (g === "pecahan") {
+    if (g === "pemrograman") return program();
+    if (g === "pecahan") {
       const d = int(c.min, c.max),
         e = int(c.min, c.max),
         x = int(1, d),
@@ -356,6 +338,7 @@ export function batch(c: Config, seed: string) {
         const p = q.logic,
           key = JSON.stringify([
             q.prompt,
+            q.program?.code,
             p?.rows,
             p?.sequence,
             p?.magicGrid,

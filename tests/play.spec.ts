@@ -126,3 +126,71 @@ test("mode navigation and quick table on a phone", async ({ page: p }) => {
     ratio: 1,
   });
 });
+
+test("Kraepelin curve shows attempted columns and resets", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 360, height: 740 });
+  await p.goto("/kraepelin");
+  await p.getByText("Tangga").click();
+  await p.getByRole("button", { name: "Mulai Latihan" }).click();
+  const key = p.getByRole("button", { name: "3", exact: true });
+  for (let i = 0; i < 27; i++) await key.click();
+  await p.getByText("Selesai").click();
+  await expect(
+    p.getByRole("heading", { name: "Grafik kerja Kraepelin" }),
+  ).toBeVisible();
+  await expect(p.getByText("Kolom 1 · 26 dijawab")).toBeVisible();
+  await p.getByRole("button", { name: /Kolom 2,/ }).click();
+  await expect(p.getByText("Kolom 2 · 1 dijawab")).toBeVisible();
+  await expect(p.getByRole("button", { name: /Kolom 3,/ })).toHaveCount(0);
+  expect(
+    await p.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await p.getByText("Main Lagi").click();
+  await p.getByText("Selesai").click();
+  await expect(p.getByText(/Jawab setidaknya/)).toBeVisible();
+});
+
+test("Python from existing card, guidance, review and retry", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 360, height: 740 });
+  await p.goto("/");
+  await p.getByRole("link", { name: "Pemrograman" }).click();
+  await p.getByText("Perulangan", { exact: true }).click();
+  await p.getByText("Mode Santai").click();
+  await p.getByText("Medium", { exact: true }).click();
+  const code = p.getByLabel("Kode Python");
+  await expect(code).toContainText("print");
+  const original = await code.innerText();
+  await p.getByRole("button", { name: "Telusuri kode" }).click();
+  await expect(p.getByText(/Mulai dengan x/)).toBeVisible();
+  await p.getByRole("button", { name: "0", exact: true }).click();
+  await p.getByRole("button", { name: "Kirim jawaban" }).click();
+  await p.getByText("Selesai").click();
+  await expect(p.getByText(/print menampilkan/)).toBeVisible();
+  await p.getByText("Latih Jawaban Salah").click();
+  await expect(
+    p.getByRole("heading", { name: "Apa keluaran kode ini?" }),
+  ).toBeVisible();
+  expect(await p.locator("pre:visible").innerText()).toBe(original);
+  expect(
+    await p.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+});
+test("Python code completion and countdown", async ({ page: p }) => {
+  for (const mode of ["Lengkapi Kode", "Kilat 60 Detik", "Pilih Jawaban"]) {
+    await p.goto("/latihan/pemrograman");
+    await p.getByText("Percabangan", { exact: true }).click();
+    await p.getByText(mode, { exact: true }).click();
+    await p.getByText("Easy", { exact: true }).click();
+    await expect(p.getByLabel("Kode Python")).toBeVisible();
+    if (mode === "Lengkapi Kode")
+      await expect(p.getByLabel("Kode Python")).toContainText("___");
+    if (mode === "Kilat 60 Detik")
+      await expect(p.getByRole("timer")).toBeVisible();
+    if (mode === "Pilih Jawaban")
+      await expect(p.getByRole("button", { name: /^\d+$/ })).toHaveCount(4);
+  }
+});

@@ -1,204 +1,321 @@
-import * as random from "./generators/rng";
-interface ProgrammingPuzzle {
-  kind: string;
-  prompt: string;
-  answer: number;
-  hint: string;
-  steps: string[];
-}
+import { topics, type Topic, type Config } from "./config";
+import { randInt, shuffle, pickOne, type RngFn } from "./generators/rng";
+export type Program = { topic: Topic; code: string; steps: string[] };
 
-export function programSource(rng: random.RngFn) {
-  const randInt = (a: number, b: number) => random.randInt(a, b, rng);
-  const pickOne = <T>(a: T[]) => random.pickOne(a, rng);
-  function generateProgrammingQuestion(topic: number): ProgrammingPuzzle {
-    const lv = Math.max(1, Math.min(10, topic));
-
-    if (lv === 1) {
-      const start = randInt(2, 5);
-      const add = randInt(2, 5);
-      const times = pickOne([2, 3]);
-      const answer = (start + add) * times;
-      return {
-        kind: "urutan",
-        prompt: `a = ${start}\na = a + ${add}\na = a × ${times}\na = ?`,
-        answer,
-        hint: "Kerjakan dari baris paling atas. Setiap baris mengganti nilai a.",
-        steps: [
-          `a mulai ${start}.`,
-          `a = ${start} + ${add} = ${start + add}.`,
-          `a = ${start + add} × ${times} = ${answer}.`,
-        ],
-      };
+// Only render Python. Compute each result and trace from the same generated values.
+export function programSource(rng: RngFn, c: Config) {
+  const int = (a: number, b: number) => randInt(a, b, rng);
+  const medium = c.difficulty === "Medium",
+    missing = c.format === "Hilang";
+  let bag: Topic[] = [];
+  return () => {
+    if (!bag.length)
+      bag = shuffle(
+        topics.filter((t) => t !== "Campuran"),
+        rng,
+      );
+    const topic = c.topic === "Campuran" ? (bag.pop() ?? "Variabel") : c.topic;
+    const a = int(2, 15),
+      b = int(2, 7),
+      k = int(2, 5);
+    const steps: string[] = [];
+    let code = "",
+      result: number | string = 0,
+      slot = "",
+      choices: string[] = [];
+    function blank(text: string) {
+      slot = text;
+      return missing ? "___" : text;
     }
-
-    if (lv === 2) {
-      const x0 = randInt(3, 7);
-      const plus = randInt(2, 5);
-      const minus = randInt(1, 3);
-      const y = x0 + plus;
-      const answer = y - minus;
-      return {
-        kind: "variabel",
-        prompt: `x = ${x0}\ny = x + ${plus}\nx = y − ${minus}\nx = ?`,
-        answer,
-        hint: "Hitung y dulu, lalu pakai nilai y di baris terakhir.",
-        steps: [
-          `y = ${x0} + ${plus} = ${y}.`,
-          `x = ${y} − ${minus} = ${answer}.`,
-        ],
-      };
-    }
-
-    if (lv === 3) {
-      const a = randInt(2, 9);
-      let b = randInt(2, 9);
-      if (a === b) b = b === 9 ? 2 : b + 1;
-      return {
-        kind: "tukar",
-        prompt: `a = ${a}\nb = ${b}\nt = a\na = b\nb = t\na = ?`,
-        answer: b,
-        hint: "t menyimpan nilai a sementara, jadi a bisa diisi nilai b tanpa hilang.",
-        steps: [
-          `t = a = ${a}.`,
-          `a = b = ${b}.`,
-          `b = t = ${a}. Jadi a sekarang ${b}.`,
-        ],
-      };
-    }
-
-    if (lv === 4) {
-      const n = randInt(5, 9);
-      const limit = randInt(3, 6);
-      const big = randInt(10, 18);
-      const small = big + randInt(3, 9);
-      const answer = n > limit ? big : small;
-      return {
-        kind: "jika",
-        prompt: `n = ${n}\njika n > ${limit}:\n  hasil = ${big}\nlainnya:\n  hasil = ${small}\nhasil = ?`,
-        answer,
-        hint: "Cek dulu apakah n lebih besar dari batas, baru pilih cabang yang benar.",
-        steps: [
-          `${n} > ${limit}? ${n > limit ? "Ya" : "Tidak"}.`,
-          `Jadi hasil = ${answer}.`,
-        ],
-      };
-    }
-
-    if (lv === 5) {
-      const a0 = randInt(2, 4);
-      const add = randInt(2, 3);
-      const mid = a0 + add;
-      const limit = randInt(4, 6);
-      const answer = mid > limit ? mid * 2 : mid + 10;
-      return {
-        kind: "bos-algoritma",
-        prompt: `a = ${a0}\na = a + ${add}\njika a > ${limit}:\n  hasil = a × 2\nlainnya:\n  hasil = a + 10\nhasil = ?`,
-        answer,
-        hint: "Selesaikan a dulu, lalu baru cek kondisi jika.",
-        steps: [
-          `a = ${a0} + ${add} = ${mid}.`,
-          `${mid} > ${limit}? ${mid > limit ? "Ya" : "Tidak"}.`,
-          mid > limit
-            ? `hasil = ${mid} × 2 = ${answer}.`
-            : `hasil = ${mid} + 10 = ${answer}.`,
-        ],
-      };
-    }
-
-    if (lv === 6) {
-      const n = randInt(2, 9);
-      const even = n % 2 === 0;
-      const answer = even ? n * 10 : n + 1;
-      return {
-        kind: "genap",
-        prompt: `n = ${n}\njika n genap:\n  n = n × 10\nlainnya:\n  n = n + 1\nn = ?`,
-        answer,
-        hint: "Bilangan genap habis dibagi 2: 2, 4, 6, 8. Selain itu masuk cabang lainnya.",
-        steps: [`${n} ${even ? "genap" : "ganjil"}.`, `n = ${answer}.`],
-      };
-    }
-
-    if (lv === 7) {
-      const start = randInt(1, 4);
-      const inc = randInt(2, 5);
-      const times = randInt(2, 4);
-      let cur = start;
-      const trace = [`x = ${start}.`];
-      for (let i = 1; i <= times; i++) {
-        cur += inc;
-        trace.push(`Putaran ${i}: x = ${cur}.`);
+    switch (topic) {
+      case "Variabel": {
+        if (medium) {
+          result = b + k;
+          code =
+            "x, y = " +
+            a +
+            ", " +
+            b +
+            "\nx, y = y, x\nx += " +
+            blank(String(k)) +
+            "\nprint(x)";
+          steps.push(
+            "x = " + a + ", y = " + b,
+            "Setelah ditukar, x = " + b + " dan y = " + a,
+            "x = " + b + " + " + k + " = " + result,
+          );
+        } else {
+          result = a + b;
+          code = "x = " + a + "\nx += " + blank(String(b)) + "\nprint(x)";
+          steps.push(
+            "Nilai awal x = " + a,
+            "Tambahkan " + b + " ke x sehingga x = " + result,
+          );
+        }
+        break;
       }
-      return {
-        kind: "ulang",
-        prompt: `x = ${start}\nulang ${times} kali:\n  x = x + ${inc}\nx = ?`,
-        answer: cur,
-        hint: "Blok diulang sebanyak angka setelah ulang. Tambah terus dari nilai terakhir.",
-        steps: trace,
-      };
-    }
-
-    if (lv === 8) {
-      const inc = randInt(2, 4);
-      const times = randInt(3, 5);
-      const trace = ["total = 0."];
-      let total = 0;
-      for (let i = 1; i <= times; i++) {
-        total += inc;
-        trace.push(`Putaran ${i}: total = ${total}.`);
+      case "Operator": {
+        const mod = medium && !missing;
+        result = mod ? (a * b) % k : a + b * (medium ? k : 1);
+        code =
+          "x = " +
+          a +
+          "\ny = " +
+          b +
+          "\nprint(" +
+          (mod
+            ? "(x * y) % " + k
+            : "x + " + blank("y") + (medium ? " * " + k : "")) +
+          ")";
+        if (mod)
+          steps.push(
+            "x × y = " + a * b,
+            "Sisa pembagian " + a * b + " dengan " + k + " adalah " + result,
+          );
+        else {
+          choices = ["y", "(y + 1)", "(y + 2)", "(y + 3)"];
+          steps.push(
+            "x = " + a + ", y = " + b,
+            medium
+              ? "Kalikan y dengan " + k + " dahulu sehingga hasilnya " + b * k
+              : "Ambil nilai y.",
+            "Jumlah akhirnya " + result,
+          );
+        }
+        break;
       }
-      return {
-        kind: "total",
-        prompt: `total = 0\nulang ${times} kali:\n  total = total + ${inc}\ntotal = ?`,
-        answer: total,
-        hint: `Tambahkan ${inc} berulang kali, mulai dari 0.`,
-        steps: trace,
-      };
-    }
-
-    if (lv === 9) {
-      const a = randInt(11, 30);
-      const b = randInt(3, 7);
-      const answer = a % b;
-      const base = b * Math.floor(a / b);
-      return {
-        kind: "sisa-bagi",
-        prompt: `sisa = ${a} % ${b}\nsisa = ?`,
-        answer,
-        hint: "% artinya sisa bagi. Cari kelipatan terbesar pembagi yang tidak melebihi angka pertama.",
-        steps: [
-          `${b} × ${Math.floor(a / b)} = ${base}.`,
-          `sisa = ${a} − ${base} = ${answer}.`,
-        ],
-      };
-    }
-
-    let x = randInt(1, 3);
-    const start = x;
-    const times = 3;
-    const mul = 2;
-    const limit = randInt(4, 6);
-    const dec = 1;
-    const trace = [`x = ${start}.`];
-    for (let i = 1; i <= times; i++) {
-      x *= mul;
-      const afterMul = x;
-      if (x > limit) {
-        x -= dec;
-        trace.push(
-          `Putaran ${i}: ${afterMul} > ${limit}, jadi x = ${afterMul} − ${dec} = ${x}.`,
+      case "Percabangan": {
+        const even = a % 2 === 0;
+        const cond = medium ? even : a > b;
+        result = cond ? a + b : medium && a > b ? a - b : b;
+        code =
+          "x = " +
+          a +
+          "\n" +
+          blank("if") +
+          " " +
+          (medium ? "x % 2 == 0" : "x > " + b) +
+          ":\n    x += " +
+          b +
+          (medium ? "\nelif x > " + b + ":\n    x -= " + b : "") +
+          "\nelse:\n    x = " +
+          b +
+          "\nprint(x)";
+        choices = ["if", "else", "elif", "for"];
+        steps.push(
+          "x = " + a,
+          (medium ? "Apakah x genap?" : "Apakah x lebih dari " + b + "?") +
+            (cond ? " Ya." : " Tidak."),
+          cond
+            ? "Cabang if menambah " + b
+            : medium && a > b
+              ? "Cabang elif mengurangi " + b
+              : "Cabang else menetapkan x = " + b,
         );
-      } else {
-        trace.push(`Putaran ${i}: x = ${afterMul}.`);
+        break;
+      }
+      case "Perulangan": {
+        let x = a;
+        const useWhile = int(0, 1) === 1;
+        code =
+          "x = " +
+          a +
+          "\n" +
+          (useWhile
+            ? "i = 0\n" + blank("while") + " i < " + k + ":"
+            : blank("for") + " i in range(" + k + "):") +
+          "\n    " +
+          (medium ? "if i % 2 == 0:\n        " : "") +
+          "x += " +
+          b +
+          (useWhile ? "\n    i += 1" : "") +
+          "\nprint(x)";
+        choices = ["for", "while", "def", useWhile ? "elif" : "if"];
+        steps.push("Mulai dengan x = " + a);
+        for (let i = 0; i < k; i++) {
+          const add = !medium || i % 2 === 0;
+          if (add) x += b;
+          steps.push(
+            "i = " +
+              i +
+              (add ? ", tambah " + b : ", lewati karena ganjil") +
+              " → x = " +
+              x,
+          );
+        }
+        result = x;
+        break;
+      }
+      case "Logika Boolean": {
+        const p = a > b,
+          q = a % 2 === 0,
+          and = int(0, 1) === 1;
+        const left = medium ? !p : p;
+        const truth = and ? left && q : left || q;
+        const bool = (v: boolean) => (v ? "True" : "False");
+        const pair = c.format === "Pilihan";
+        code =
+          "x = " +
+          a +
+          "\np = x > " +
+          b +
+          "\nq = x % 2 == 0\nr = " +
+          (medium ? "(not p) " : "p ") +
+          (and ? "and" : "or") +
+          " q\nprint(" +
+          blank("r") +
+          (pair ? ", p" : "") +
+          ")";
+        result = bool(truth) + (pair ? " " + bool(p) : "");
+        choices = missing
+          ? ["r", "not r", "1", "0"]
+          : pair
+            ? ["True True", "True False", "False True", "False False"]
+            : ["True", "False"];
+        steps.push(
+          "p = " + bool(p) + " karena x = " + a,
+          "q = " + bool(q) + (q ? " karena x genap" : " karena x ganjil"),
+          (medium ? "not p = " + bool(left) + ". " : "") +
+            (and
+              ? "and memerlukan dua nilai True."
+              : "or memerlukan setidaknya satu True.") +
+            " r = " +
+            bool(truth),
+        );
+        break;
+      }
+      case "Array": {
+        const values = shuffle([a, a + b, a + b + k, a + b + k + 1], rng),
+          index = int(0, 3);
+        code =
+          "data = [" +
+          values.join(", ") +
+          "]\n" +
+          (medium ? "data[" + index + "] += " + b + "\n" : "") +
+          "print(data[" +
+          blank(String(index)) +
+          "])";
+        result = values[index] + (medium ? b : 0);
+        choices = ["0", "1", "2", "3"];
+        steps.push(
+          "Indeks pertama adalah 0.",
+          "data[" + index + "] bernilai " + values[index],
+        );
+        if (medium)
+          steps.push("Tambah " + b + " sehingga elemen ini menjadi " + result);
+        break;
+      }
+      case "Fungsi": {
+        code =
+          "def hitung(x):\n    " +
+          blank("return") +
+          " x + " +
+          b +
+          "\nprint(" +
+          (medium ? "hitung(hitung(" + a + "))" : "hitung(" + a + ")") +
+          ")";
+        result = a + b * (medium ? 2 : 1);
+        choices = ["return", "print", "def", "else"];
+        steps.push(
+          "Parameter x menerima " + a,
+          "Pemanggilan pertama mengembalikan " + (a + b),
+        );
+        if (medium)
+          steps.push(
+            "Pemanggilan kedua memakai " +
+              (a + b) +
+              " sehingga hasilnya " +
+              result,
+          );
+        break;
+      }
+      case "String": {
+        const word = pickOne(
+          [
+            "kuda",
+            "apel",
+            "roti",
+            "biru",
+            "sapi",
+            "meja",
+            "batu",
+            "kain",
+            "laut",
+            "pita",
+            "sore",
+            "ikan",
+          ],
+          rng,
+        );
+        const index = int(0, 3);
+        const text = medium ? word.toUpperCase() : word;
+        code =
+          'teks = "' +
+          word +
+          '"\n' +
+          (medium ? "teks = teks.upper()\n" : "") +
+          "print(teks[" +
+          blank(String(index)) +
+          "])";
+        result = text[index];
+        choices = missing ? ["0", "1", "2", "3"] : text.split("");
+        steps.push("teks berisi " + word);
+        if (medium) steps.push("upper() mengubah teks menjadi " + text);
+        steps.push(
+          "Hitung dari indeks 0. Huruf pada indeks " +
+            index +
+            " adalah " +
+            result,
+        );
+        break;
+      }
+      case "Debugging": {
+        result = a * b + (medium ? k : 0);
+        code =
+          "x = " +
+          a +
+          "\nx " +
+          blank("*=") +
+          " " +
+          b +
+          (medium ? "\nx += " + k : "") +
+          "\nprint(x)";
+        if (missing) {
+          choices = ["*=", "-=", "//=", "%="];
+        } else code += "  # Klaim: " + (result + int(1, 4));
+        steps.push(
+          "x diawali dengan " + a,
+          "*= berarti kalikan dengan " + b + ", sehingga x = " + a * b,
+        );
+        if (medium) steps.push("Tambah " + k + " sehingga x = " + result);
+        break;
       }
     }
+    const answer = missing ? slot : String(result);
+    const prompt = missing
+      ? "Lengkapi ___ agar hasilnya " + result
+      : topic === "Debugging"
+        ? "Klaim di komentar salah. Apa keluaran yang benar?"
+        : "Apa keluaran kode ini?";
+    steps.push("print menampilkan " + result);
+    if (!missing && typeof result === "number") choices = [];
+    const base = /^\d+$/.test(answer)
+      ? Math.max(0, Number(answer) - int(0, 3))
+      : 0;
+    const options = choices.length
+      ? shuffle(choices, rng)
+      : missing || c.format === "Pilihan"
+        ? shuffle(
+            [0, 1, 2, 3].map((i) => String(base + i)),
+            rng,
+          )
+        : undefined;
     return {
-      kind: "bos-kode",
-      prompt: `x = ${start}\nulang ${times} kali:\n  x = x × ${mul}\n  jika x > ${limit}: x = x − ${dec}\nx = ?`,
-      answer: x,
-      hint: "Tiap putaran: kalikan dulu, lalu kurangi hanya jika hasilnya lebih besar dari batas.",
-      steps: trace,
+      prompt,
+      answer,
+      options,
+      detail: steps.join("\n"),
+      program: { topic, code, steps },
     };
-  }
-
-  return generateProgrammingQuestion;
+  };
 }
