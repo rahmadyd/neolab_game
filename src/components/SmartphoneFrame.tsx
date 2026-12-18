@@ -1,16 +1,14 @@
 "use client";
 
-import { selectActiveProfile, useNeoLabStore } from "@/lib/store";
+import { useSettings } from "@/lib/settings";
 
 export function SmartphoneFrame({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const hydrated = useNeoLabStore((s) => s.hydrated);
-  const profile = useNeoLabStore(selectActiveProfile);
-  const smartphoneMode = hydrated ? (profile?.settings.smartphoneMode ?? false) : false;
-
+  const hydrated = useSettings((s) => s.hydrated);
+  const smartphoneMode = useSettings(s=>s.settings.smartphoneMode) && hydrated;
   if (!smartphoneMode) {
     return <>{children}</>;
   }

@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
-import { selectActiveProfile, useNeoLabStore } from "@/lib/store";
+import { hydrate,useSettings } from "@/lib/settings";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const hydrated = useNeoLabStore((s) => s.hydrated);
-  const profile = useNeoLabStore(selectActiveProfile);
+  useEffect(hydrate,[])
+  const hydrated = useSettings((s) => s.hydrated);
+  const settings = useSettings(s=>s.settings);
 
-  const theme = profile?.settings.theme ?? "light";
-  const fontStyle = profile?.settings.fontStyle ?? "standard";
-  const largeFont = profile?.settings.largeFont ?? false;
-  const reducedMotion = profile?.settings.reducedMotion ?? false;
+  const theme = settings.theme ?? "light";
+  const fontStyle = settings.fontStyle ?? "standard";
+  const largeFont = settings.largeFont ?? false;
+  const reducedMotion = settings.reducedMotion ?? false;
 
   useEffect(() => {
     if (!hydrated) return;

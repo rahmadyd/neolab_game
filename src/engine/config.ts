@@ -1,0 +1,101 @@
+import type {
+  ClassicWorldId,
+  LogikaGameId,
+  KraepelinModeId,
+} from "@/types/neolab";
+export type Game = ClassicWorldId | LogikaGameId | "kraepelin";
+export type Config = {
+  game: Game;
+  count: number;
+  seconds: number;
+  random: boolean;
+  format: "Isian" | "Pilihan" | "Hilang" | "Campuran";
+  tables: number[];
+  min: number;
+  max: number;
+  n: number;
+  carry: "Bebas" | "Ya" | "Tidak";
+  negative: boolean;
+  op: string;
+  remainder: boolean;
+  simple: boolean;
+  low: number;
+  high: number;
+  topic: number;
+  complexity: number;
+  columns: number;
+  mode: KraepelinModeId;
+};
+export const topics = [
+  "Urutan",
+  "Variabel",
+  "Tukar nilai",
+  "Percabangan",
+  "Kondisi bertahap",
+  "Genap",
+  "Perulangan",
+  "Akumulasi",
+  "Modulo",
+  "Simulasi",
+  "Cari kesalahan",
+];
+export function defaults(game: Game): Config {
+  return {
+    game,
+    count: 10,
+    seconds: game === "kraepelin" ? 30 : 0,
+    random: game !== "perkalian",
+    format: "Isian",
+    tables: [2],
+    min: game === "bulat" ? -10 : 1,
+    max: 10,
+    n: 2,
+    carry: "Bebas",
+    negative: false,
+    op: game === "persen" ? "Dasar" : "+",
+    remainder: false,
+    simple: false,
+    low: 2,
+    high: 3,
+    topic: 1,
+    complexity: 2,
+    columns: 4,
+    mode: "tangga",
+  };
+}
+export function validate(c: Config) {
+  const between = (x: number, min: number, max: number) =>
+    Number.isSafeInteger(x) && x >= min && x <= max;
+  if (
+    !between(c.min, c.game === "bulat" ? -100 : 0, 1000) ||
+    !between(c.max, c.min, 1000) ||
+    !between(c.low, 1, 8) ||
+    !between(c.high, c.low, 8) ||
+    !between(c.n, 2, 4) ||
+    !between(c.columns, 1, 30) ||
+    !between(c.count, 0, 100) ||
+    !between(c.seconds, c.game === "kraepelin" ? 1 : 0, 3600) ||
+    !between(c.topic, 1, 11) ||
+    !between(c.complexity, 1, 10)
+  )
+    return "Periksa batas angka, jumlah soal dan waktu.";
+  if (
+    ["perkalian", "pembagian"].includes(c.game) &&
+    (!c.tables.length ||
+      c.tables.length > 30 ||
+      c.tables.some(
+        (t) => !between(t, c.remainder && c.game === "pembagian" ? 2 : 1, 1000),
+      ))
+  )
+    return "Pilih 1–30 tabel yang valid. Pembagian bersisa perlu pembagi minimal 2.";
+  if (c.game === "pecahan" && (c.min < 1 || c.max > 100))
+    return "Gunakan penyebut 1–100.";
+  if (c.game === "pangkat" && !Number.isSafeInteger(c.max ** c.high))
+    return "Hasil terlalu besar. Kecilkan basis atau pangkat.";
+  if (
+    ["penjumlahan", "pengurangan", "bulat"].includes(c.game) &&
+    c.max - c.min > 100
+  )
+    return "Selisih batas maksimal 100.";
+  return "";
+}

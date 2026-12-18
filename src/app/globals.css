@@ -257,3 +257,21 @@ html[data-motion="reduced"] .animate-pulse {
 html[data-motion="reduced"] .btn-3d:active:not(:disabled) {
   transform: none !important;
 }
+
+.practice {overflow-wrap:anywhere;font-weight:700}
+.practice h1,.practice h2 {font-family:var(--font-display);font-weight:700;line-height:1.2}
+.practice h1 {font-size:clamp(1.45rem,5vw,2rem)}
+.practice h2 {font-size:1.3rem}
+.panel,.chip,.go,.practice input,.practice select {background:var(--bg-surface);border:2px solid var(--border);border-radius:1rem;box-shadow:var(--card-shadow);padding:.55rem .8rem;min-height:46px}
+.panel {padding:clamp(.8rem,3vw,1.5rem);border-radius:1.6rem;min-width:0}
+.stack {display:flex;flex-direction:column;gap:.85rem;max-width:36rem;margin-inline:auto}
+.chip,.go {display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-family:var(--font-display);cursor:pointer}
+.go,.chip[aria-pressed=true]{background:var(--primary);color:white;border-color:var(--primary);box-shadow:0 4px var(--primary-shadow);font-size:1.15rem}
+.practice label {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.practice select {max-width:100%}
+.practice input[type=number]{width:7rem}
+.practice input[type=checkbox]{width:1.5rem;accent-color:var(--primary)}
+.practice summary {cursor:pointer;padding:.65rem 0;color:var(--secondary-text)}
+.practice :focus-visible {outline:3px solid var(--secondary-text);outline-offset:3px}
+.practice button:disabled{opacity:.6;cursor:default}
+.practice [role=alert]{color:var(--try-again-text)}

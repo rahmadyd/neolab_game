@@ -7,15 +7,11 @@ import {
   stopBackgroundMusic,
   type MusicTrackId,
 } from "@/lib/sound";
-import { selectActiveProfile, useNeoLabStore } from "@/lib/store";
+import { useSettings } from "@/lib/settings";
 
 export function BackgroundMusic({ track }: { track: MusicTrackId }) {
-  const hydrated = useNeoLabStore((s) => s.hydrated);
-  const profile = useNeoLabStore(selectActiveProfile);
-  const musicEnabled = hydrated
-    ? (profile?.settings.musicEnabled ?? true)
-    : false;
-
+  const hydrated = useSettings((s) => s.hydrated);
+  const musicEnabled = useSettings(s=>s.settings.musicEnabled) && hydrated;
   useEffect(() => {
     if (!musicEnabled) {
       stopBackgroundMusic();
