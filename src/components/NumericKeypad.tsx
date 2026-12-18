@@ -8,6 +8,7 @@ interface NumericKeypadProps {
   onSubmit: () => void;
   disabled?: boolean;
   canSubmit: boolean;
+  instant?: boolean;
 }
 
 const KEY_STYLES = [
@@ -28,6 +29,7 @@ export function NumericKeypad({
   onSubmit,
   disabled = false,
   canSubmit,
+  instant = false,
 }: NumericKeypadProps) {
   return (
     <div
@@ -47,17 +49,20 @@ export function NumericKeypad({
         </button>
       ))}
 
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={onBackspace}
-        aria-label="Hapus angka"
-        className="btn-3d min-h-[58px] rounded-[20px] border-2 border-[#FFC2CF] bg-[#FFEBF0] text-[#4B101B] flex items-center justify-center disabled:opacity-50"
-      >
-        <Delete className="w-6 h-6" aria-hidden="true" />
-      </button>
+      {!instant && (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onBackspace}
+          aria-label="Hapus angka"
+          className="btn-3d min-h-[58px] rounded-[20px] border-2 border-[#FFC2CF] bg-[#FFEBF0] text-[#4B101B] flex items-center justify-center disabled:opacity-50"
+        >
+          <Delete className="w-6 h-6" aria-hidden="true" />
+        </button>
+      )}
 
       <button
+        style={instant ? { gridColumn: 2 } : undefined}
         type="button"
         disabled={disabled}
         onClick={() => onDigit("0")}
@@ -66,15 +71,17 @@ export function NumericKeypad({
         0
       </button>
 
-      <button
-        type="button"
-        disabled={disabled || !canSubmit}
-        onClick={onSubmit}
-        aria-label="Kirim jawaban"
-        className="btn-3d min-h-[58px] rounded-[20px] border-2 border-[#189E50] bg-[#2ED573] text-[#0D2B19] flex items-center justify-center font-bold disabled:opacity-45"
-      >
-        <Check className="w-7 h-7 stroke-[2.75]" aria-hidden="true" />
-      </button>
+      {!instant && (
+        <button
+          type="button"
+          disabled={disabled || !canSubmit}
+          onClick={onSubmit}
+          aria-label="Kirim jawaban"
+          className="btn-3d min-h-[58px] rounded-[20px] border-2 border-[#189E50] bg-[#2ED573] text-[#0D2B19] flex items-center justify-center font-bold disabled:opacity-45"
+        >
+          <Check className="w-7 h-7 stroke-[2.75]" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

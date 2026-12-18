@@ -90,3 +90,9 @@ Browser checks use installed Chrome and emulated phone dimensions. Physical vibr
 - src/engine/scoring.ts
 - src/lib/date.ts
 - src/lib/store.ts
+
+## Mode selection follow-up
+
+Setup now opens with supported modes. Quick play shuffles questions. A custom starting pair applies to the first question, while sequential multiplication uses the selected table. Numeric answers use the on-screen keypad and physical keyboard. The keypad is always visible regardless of earlier desktop settings. Kraepelin submits each digit immediately. Return controls are visible in setup and play.
+
+Updated local verification passed lint, TypeScript, production build, seven unit tests and eight Chrome tests, including a 360 × 740 keypad viewport check.

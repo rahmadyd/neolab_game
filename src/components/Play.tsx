@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useEffectEvent } from "react";
 import { NeoMascot } from "./NeoMascot";
 import { NumericKeypad } from "./NumericKeypad";
 import { VisualHelpModal } from "./VisualHelpModal";
@@ -96,7 +96,7 @@ export function Play() {
             className="chip"
             onClick={resetSession}
           >
-            Keluar
+            ← Kembali
           </Link>
           <strong>
             {q.lane !== undefined
@@ -160,6 +160,35 @@ function Answer({
     (ok ? playCorrectSound : playWrongSound)(prefs.soundEnabled);
     triggerHaptic(prefs.hapticsEnabled, ok ? 14 : [20, 40, 20]);
   }
+  const lane = q.lane !== undefined;
+  const fraction = q.simple !== undefined;
+  const remainder = q.answer.includes("sisa");
+  function digit(x: string) {
+    if (lane) send(x);
+    else set((v) => (v.length < 32 ? v + x : v));
+  }
+  function erase() {
+    set((v) => (v.endsWith(" sisa ") ? v.slice(0, -6) : v.slice(0, -1)));
+  }
+  const keyboard = useEffectEvent((e: KeyboardEvent) => {
+    if (paused || q.options || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^\d$/.test(e.key)) {
+      if (!e.repeat) digit(e.key);
+    } else if (!lane && e.key === "Backspace") erase();
+    else if (!lane && e.key === "Enter" && value) {
+      if (!e.repeat) send(value);
+    } else if (!lane && e.key === "-" && !value) set("-");
+    else if (fraction && e.key === "/" && !value.includes("/")) digit("/");
+    else if (remainder && e.key === " " && !value.includes("sisa") && value)
+      digit(" sisa ");
+    else return;
+    e.preventDefault();
+  });
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => keyboard(e);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   if (paused)
     return help && q.visual ? (
       <VisualHelpModal
@@ -222,55 +251,54 @@ function Answer({
       ) : (
         <>
           {free && <p>{q.visual?.hint}</p>}
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(value);
-            }}
-          >
-            <input
-              className="flex-1 min-w-0 text-center text-2xl"
+          {!lane && (
+            <output
               aria-label="Jawaban"
-              autoComplete="off"
-              autoFocus
-              inputMode={free ? "text" : "numeric"}
-              maxLength={32}
-              value={value}
-              onChange={(e) => set(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.repeat && e.key === "Enter") e.preventDefault();
-              }}
-            />
-            <button className="go" disabled={!value.trim()}>
-              Jawab
-            </button>
-          </form>
-          {(free ||
-            q.visual?.worldId === "bulat" ||
-            q.visual?.worldId === "pengurangan" ||
-            q.visual?.worldId === "pemrograman") && (
-            <button
-              className="chip"
-              onClick={() =>
-                set(value.startsWith("-") ? value.slice(1) : "-" + value)
-              }
+              className="rounded-2xl bg-[var(--bg-elevated)] text-center text-3xl font-display py-2 tabular-nums"
             >
-              ±
-            </button>
+              {value || "…"}
+            </output>
           )}
-          {!free && (
-            <div className={prefs.showKeypadOnDesktop ? "" : "sm:hidden"}>
-              <NumericKeypad
-                onDigit={(x) =>
-                  q.lane !== undefined ? send(x) : set(value + x)
+          <div className="flex gap-2 justify-center empty:hidden">
+            {(fraction ||
+              ["bulat", "pengurangan", "pemrograman"].includes(
+                q.visual?.worldId ?? "",
+              )) && (
+              <button
+                className="chip"
+                onClick={() =>
+                  set(value.startsWith("-") ? value.slice(1) : "-" + value)
                 }
-                onBackspace={() => set(value.slice(0, -1))}
-                canSubmit={!!value}
-                onSubmit={() => send(value)}
-              />
-            </div>
-          )}
+              >
+                ±
+              </button>
+            )}
+            {fraction && (
+              <button
+                className="chip"
+                disabled={!value || value.includes("/")}
+                onClick={() => digit("/")}
+              >
+                /
+              </button>
+            )}
+            {remainder && (
+              <button
+                className="chip"
+                disabled={!value || value.includes("sisa")}
+                onClick={() => digit(" sisa ")}
+              >
+                sisa
+              </button>
+            )}
+          </div>
+          <NumericKeypad
+            instant={lane}
+            onDigit={digit}
+            onBackspace={erase}
+            canSubmit={!!value}
+            onSubmit={() => send(value)}
+          />
         </>
       )}
       {q.visual && (

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { useRouter, useParams, usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { NeoMascot } from "./NeoMascot";
 import { NeoLabLogo } from "./NeoLabLogo";
@@ -108,6 +108,9 @@ export function Home() {
 export function Logic() {
   return (
     <Frame>
+      <Link className="chip" href="/">
+        ← Kembali
+      </Link>
       <Intro>Kota Logika</Intro>
       <div className="grid gap-3 sm:grid-cols-2">
         {LOGIKA_GAMES.map((g) => (
@@ -121,6 +124,7 @@ export function Logic() {
   );
 }
 export function SettingsPage() {
+  const router = useRouter();
   const s = useSettings((x) => x.settings);
   const labels = {
     soundEnabled: "Efek suara",
@@ -129,10 +133,19 @@ export function SettingsPage() {
     smartphoneMode: "Mode ponsel",
     largeFont: "Huruf besar",
     reducedMotion: "Kurangi gerakan",
-    showKeypadOnDesktop: "Papan angka di komputer",
   };
   return (
     <Frame>
+      <button
+        className="chip"
+        onClick={() =>
+          window.history.length > 1
+            ? window.history.back()
+            : router.replace("/")
+        }
+      >
+        ← Kembali
+      </button>
       <Intro>Pengaturan</Intro>
       <section className="panel stack">
         <label>

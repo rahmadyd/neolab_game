@@ -275,3 +275,9 @@ html[data-motion="reduced"] .btn-3d:active:not(:disabled) {
 .practice :focus-visible {outline:3px solid var(--secondary-text);outline-offset:3px}
 .practice button:disabled{opacity:.6;cursor:default}
 .practice [role=alert]{color:var(--try-again-text)}
+
+@media(max-height:790px){
+.practice .stack:has([aria-label="Keypad angka"]){gap:.45rem;padding:.55rem}
+.practice [aria-label="Keypad angka"]{gap:.4rem}
+.practice [aria-label="Keypad angka"] button{min-height:46px}
+}

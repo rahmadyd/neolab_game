@@ -54,7 +54,10 @@ export function batch(c: Config, seed: string) {
   const g = c.game,
     width = c.max - c.min + 1;
   const pool: number[][] = [];
-  const tables = [...new Set(c.tables)];
+  const tables =
+    c.wide && g === "perkalian"
+      ? Array.from({ length: 99 }, (_, i) => i + 1)
+      : [...new Set(c.tables)];
   const operands = g === "penjumlahan" ? c.n : 2;
   function valid(nums: number[]) {
     if (g === "pengurangan" && !c.negative && nums[0] < nums[1]) return false;
@@ -100,7 +103,22 @@ export function batch(c: Config, seed: string) {
   }
   let bag: number[][] = [],
     previous: number[] | undefined;
+  let first = c.firstPair;
+  if (first) {
+    const [a, b] = first;
+    const pair = g === "pembagian" ? [b, a / b] : [a, b];
+    const index = pool.findIndex(
+      (nums) => nums[0] === pair[0] && nums[1] === pair[1],
+    );
+    if (index >= 0) pool.splice(index, 1);
+    first = pair as [number, number];
+  }
   function draw() {
+    if (first) {
+      const pair = first;
+      first = undefined;
+      return pair;
+    }
     if (!pool.length) {
       for (let i = 0; i < 500; i++) {
         const nums = Array.from({ length: operands }, () => int(c.min, c.max));
@@ -242,8 +260,9 @@ export function batch(c: Config, seed: string) {
       prompt = parts.join(" " + op + " ");
       detail = prompt + " = " + answer;
       if (format === 2 && op !== "^" && !(g === "pembagian" && c.remainder)) {
-        const idx = op === "÷" ? 0 : parts.length - 1;
-        if (op !== "×" || a !== 0) {
+        const idx =
+          op === "÷" || (op === "×" && a === 0) ? 0 : parts.length - 1;
+        if (op !== "×" || a !== 0 || b !== 0) {
           answer = String(parts[idx]);
           prompt =
             parts.map((v, i) => (i === idx ? "?" : v)).join(" " + op + " ") +

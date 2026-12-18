@@ -134,3 +134,21 @@ test("deadline rejects late answers, pause excludes idle time", () => {
   expect(get().status).toBe("completed");
   spy.mockRestore();
 });
+
+test("custom starts preserve the requested pair and then shuffle", () => {
+  for (const [game, a, b, expected] of [
+    ["perkalian", 31, 0, 0],
+    ["perkalian", 43, 3, 129],
+    ["penjumlahan", 43, 3, 46],
+    ["pengurangan", 3, 43, -40],
+    ["pembagian", 42, 3, 14],
+    ["pangkat", 3, 3, 27],
+  ] as const) {
+    const qs = batch(
+      { ...defaults(game), firstPair: [a, b], random: true },
+      "custom",
+    )();
+    expect(qs[0].answer).toBe(String(expected));
+    expect(qs[1].prompt).not.toBe(qs[0].prompt);
+  }
+});

@@ -6,6 +6,8 @@ import type {
 export type Game = ClassicWorldId | LogikaGameId | "kraepelin";
 export type Config = {
   game: Game;
+  firstPair?: [number, number];
+  wide?: boolean;
   count: number;
   seconds: number;
   random: boolean;
@@ -97,5 +99,22 @@ export function validate(c: Config) {
     c.max - c.min > 100
   )
     return "Selisih batas maksimal 100.";
+  if (c.firstPair) {
+    const [a, b] = c.firstPair;
+    if (
+      !between(a, c.game === "bulat" ? -1000 : 0, 1000) ||
+      !between(b, c.game === "bulat" ? -1000 : 0, 1000)
+    )
+      return "Gunakan bilangan bulat sampai 1000.";
+    if (c.game === "pembagian" && (!b || a % b !== 0))
+      return "Pilih pembagi selain nol dengan hasil bulat.";
+    if (
+      c.game === "pangkat" &&
+      (!between(b, 1, 8) || !Number.isSafeInteger(a ** b))
+    )
+      return "Gunakan pangkat 1–8 dengan hasil lebih kecil.";
+    if (c.game === "perkalian" && c.format === "Hilang" && !a && !b)
+      return "Pilih salah satu angka selain nol.";
+  }
   return "";
 }

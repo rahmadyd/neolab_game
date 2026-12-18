@@ -27,6 +27,9 @@ export function Result() {
   }
   return (
     <Frame>
+      <Link href={urls.setup} className="chip">
+        ← Kembali
+      </Link>
       <Intro>Hasil latihan {title(c.game)}</Intro>
       <section className="stack panel">
         {s.deadline > 0 && s.elapsed >= s.deadline && <h2>Waktu habis</h2>}
