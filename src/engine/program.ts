@@ -8,6 +8,24 @@ export function programSource(rng: RngFn, c: Config) {
   const medium = c.difficulty === "Medium",
     missing = c.format === "Hilang";
   let bag: Topic[] = [];
+  const operators = ["+", "-", "*", "//", "%"] as const;
+  type Operator = (typeof operators)[number];
+  const cycles = new Map<Topic, Operator[]>();
+  const previous = new Map<Topic, Operator>();
+  const used = new Set<string>();
+  function nextOperator(topic: Topic) {
+    let cycle = cycles.get(topic);
+    if (!cycle?.length) {
+      cycle = shuffle([...operators], rng);
+      const end = cycle.length - 1;
+      if (cycle[end] === previous.get(topic))
+        [cycle[0], cycle[end]] = [cycle[end], cycle[0]];
+      cycles.set(topic, cycle);
+    }
+    const op = cycle.pop() ?? "+";
+    previous.set(topic, op);
+    return op;
+  }
   return () => {
     if (!bag.length)
       bag = shuffle(
@@ -27,206 +45,234 @@ export function programSource(rng: RngFn, c: Config) {
       slot = text;
       return missing ? "___" : text;
     }
+    const op = nextOperator(topic);
+    // Pick operands whose five possible answers differ, including quotient and remainder.
+    const y = b;
+    let x = y * int(3, 6) + int(1, Math.min(2, y - 1));
+    if (used.size >= 100) used.clear();
+    for (let i = 0; i < 100 && used.has([topic, op, x, y].join(":")); i++)
+      x += y;
+    used.add([topic, op, x, y].join(":"));
+    const expressions: Record<Operator, number> = {
+      "+": x + y,
+      "-": x - y,
+      "*": x * y,
+      "//": Math.floor(x / y),
+      "%": x % y,
+    };
+    const value = expressions[op];
+    const calculation = `${x} ${op} ${y} = ${value}`;
+    function operation(assignment = false) {
+      const tokens = operators.map((o) => o + (assignment ? "=" : ""));
+      const correct = op + (assignment ? "=" : "");
+      choices = [
+        correct,
+        ...shuffle(
+          tokens.filter((t) => t !== correct),
+          rng,
+        ).slice(0, 3),
+      ];
+      return blank(correct);
+    }
     switch (topic) {
       case "Variabel": {
-        if (medium) {
-          result = b + k;
-          code =
-            "x, y = " +
-            a +
-            ", " +
-            b +
-            "\nx, y = y, x\nx += " +
-            blank(String(k)) +
-            "\nprint(x)";
-          steps.push(
-            "x = " + a + ", y = " + b,
-            "Setelah ditukar, x = " + b + " dan y = " + a,
-            "x = " + b + " + " + k + " = " + result,
-          );
-        } else {
-          result = a + b;
-          code = "x = " + a + "\nx += " + blank(String(b)) + "\nprint(x)";
-          steps.push(
-            "Nilai awal x = " + a,
-            "Tambahkan " + b + " ke x sehingga x = " + result,
-          );
-        }
+        const swap = medium && int(0, 1) === 1;
+        const init = swap
+          ? `x, y = ${y}, ${x}\nx, y = y, x`
+          : `x = ${x}\ny = ${y}`;
+        code = `${init}\nx ${operation(true)} y${medium && !swap ? "\ny = x\nx = 0\nprint(y)" : "\nprint(x)"}`;
+        result = value;
+        if (swap) steps.push("Tukar kedua nilai x dan y.");
+        steps.push(`x = ${x}, y = ${y}`, calculation);
+        if (medium && !swap)
+          steps.push("y menyimpan nilai x sebelum x diubah menjadi nol.");
+
         break;
       }
       case "Operator": {
-        const mod = medium && !missing;
-        result = mod ? (a * b) % k : a + b * (medium ? k : 1);
-        code =
-          "x = " +
-          a +
-          "\ny = " +
-          b +
-          "\nprint(" +
-          (mod
-            ? "(x * y) % " + k
-            : "x + " + blank("y") + (medium ? " * " + k : "")) +
-          ")";
-        if (mod)
+        const expression = `x ${operation()} y`;
+        const multiply = medium && int(0, 1) === 1;
+        const suffix = medium ? (multiply ? " * " : " + ") + k : "";
+        result = !medium ? value : multiply ? value * k : value + k;
+        code = `x = ${x}\ny = ${y}\nprint(${medium ? "(" + expression + ")" : expression}${suffix})`;
+        steps.push(
+          `x = ${x}, y = ${y}`,
+          op === "//"
+            ? "Pembagian bulat " + calculation
+            : op === "%"
+              ? "Sisa pembagian " + calculation
+              : calculation,
+        );
+        if (medium)
           steps.push(
-            "x × y = " + a * b,
-            "Sisa pembagian " + a * b + " dengan " + k + " adalah " + result,
+            `Setelah menghitung isi kurung, ${value}${suffix} = ${result}.`,
           );
-        else {
-          choices = ["y", "(y + 1)", "(y + 2)", "(y + 3)"];
-          steps.push(
-            "x = " + a + ", y = " + b,
-            medium
-              ? "Kalikan y dengan " + k + " dahulu sehingga hasilnya " + b * k
-              : "Ambil nilai y.",
-            "Jumlah akhirnya " + result,
-          );
-        }
         break;
       }
       case "Percabangan": {
-        const even = a % 2 === 0;
-        const cond = medium ? even : a > b;
-        result = cond ? a + b : medium && a > b ? a - b : b;
-        code =
-          "x = " +
-          a +
-          "\n" +
-          blank("if") +
-          " " +
-          (medium ? "x % 2 == 0" : "x > " + b) +
-          ":\n    x += " +
-          b +
-          (medium ? "\nelif x > " + b + ":\n    x -= " + b : "") +
-          "\nelse:\n    x = " +
-          b +
-          "\nprint(x)";
-        choices = ["if", "else", "elif", "for"];
+        const test = {
+          "+": "x > y",
+          "-": "x < y",
+          "*": "x == y",
+          "//": "x % 2 == 0",
+          "%": "x != y",
+        }[op];
+        const left = int(0, 1) ? a : b;
+        const yes =
+          test === "x > y"
+            ? left > b
+            : test === "x < y"
+              ? left < b
+              : test === "x == y"
+                ? left === b
+                : test === "x != y"
+                  ? left !== b
+                  : left % 2 === 0;
+        const second = medium && !yes && left > b;
+        const other = value + int(1, 4);
+        const fallback = other + 1;
+        const branch = yes ? "if" : second ? "elif" : "else";
+        const key = medium && int(0, 1) ? "elif" : int(0, 1) ? "else" : "if";
+        const keyword = (word: string) => (word === key ? blank(word) : word);
+        choices =
+          key === "elif"
+            ? ["elif", "else", "def", "for"]
+            : ["if", "elif", "else", "for"];
+        code = `x, y = ${left}, ${b}\n${keyword("if")} ${test}:\n    hasil = ${value}${medium ? `\n${keyword("elif")} x > y:\n    hasil = ${other}` : ""}\n${keyword("else")}:\n    hasil = ${fallback}\nprint(hasil)`;
+        result = yes ? value : second ? other : fallback;
         steps.push(
-          "x = " + a,
-          (medium ? "Apakah x genap?" : "Apakah x lebih dari " + b + "?") +
-            (cond ? " Ya." : " Tidak."),
-          cond
-            ? "Cabang if menambah " + b
-            : medium && a > b
-              ? "Cabang elif mengurangi " + b
-              : "Cabang else menetapkan x = " + b,
+          `x = ${left}, y = ${b}`,
+          `${test} bernilai ${yes ? "True" : "False"}.`,
         );
+        if (medium && !yes)
+          steps.push(`x > y bernilai ${second ? "True" : "False"}.`);
+        steps.push(`Cabang ${branch} menetapkan hasil = ${result}.`);
+
         break;
       }
       case "Perulangan": {
-        let x = a;
         const useWhile = int(0, 1) === 1;
-        code =
-          "x = " +
-          a +
-          "\n" +
-          (useWhile
-            ? "i = 0\n" + blank("while") + " i < " + k + ":"
-            : blank("for") + " i in range(" + k + "):") +
-          "\n    " +
-          (medium ? "if i % 2 == 0:\n        " : "") +
-          "x += " +
-          b +
-          (useWhile ? "\n    i += 1" : "") +
-          "\nprint(x)";
-        choices = ["for", "while", "def", useWhile ? "elif" : "if"];
-        steps.push("Mulai dengan x = " + a);
-        for (let i = 0; i < k; i++) {
-          const add = !medium || i % 2 === 0;
-          if (add) x += b;
+        const start = op === "-" ? k * y + a : op === "*" ? int(1, 3) : x;
+        const factor = op === "*" ? 2 : y;
+        const loop = useWhile
+          ? `i = ${k}\n${blank("while")} i > 0:`
+          : `${blank("for")} i in range(1, ${k + 1}):`;
+        choices = ["for", "while", "def", "elif"];
+        code = `x = ${start}\n${loop}\n    ${medium ? "if i % 2 == 1:\n        " : ""}x ${op}= ${op === "%" ? "i + 1" : factor}${useWhile ? "\n    i -= 1" : ""}\nprint(x)`;
+        let n = start;
+        steps.push("Mulai dengan x = " + start);
+        for (let j = 1; j <= k; j++) {
+          const i = useWhile ? k + 1 - j : j;
+          if (medium && i % 2 === 0) {
+            steps.push(`i = ${i} genap, lewati.`);
+            continue;
+          }
+          const old = n;
+          n =
+            op === "+"
+              ? n + factor
+              : op === "-"
+                ? n - factor
+                : op === "*"
+                  ? n * factor
+                  : op === "//"
+                    ? Math.floor(n / factor)
+                    : n % (i + 1);
           steps.push(
-            "i = " +
-              i +
-              (add ? ", tambah " + b : ", lewati karena ganjil") +
-              " → x = " +
-              x,
+            `i = ${i} → ${old} ${op} ${op === "%" ? i + 1 : factor} = ${n}`,
           );
         }
-        result = x;
+        result = n;
+
         break;
       }
       case "Logika Boolean": {
-        const p = a > b,
-          q = a % 2 === 0,
-          and = int(0, 1) === 1;
+        const bool = (v: boolean) => (v ? "True" : "False");
+        const rules = {
+          "+": ["x > " + b, a > b],
+          "-": ["x < " + b, a < b],
+          "*": ["x == " + b, a === b],
+          "//": ["x != " + b, a !== b],
+          "%": ["x % 3 == 0", a % 3 === 0],
+        } as const;
+        const [condition, p] = rules[op];
+        const q = a % 2 === 0;
+        const and = int(0, 1) === 1;
         const left = medium ? !p : p;
         const truth = and ? left && q : left || q;
-        const bool = (v: boolean) => (v ? "True" : "False");
         const pair = c.format === "Pilihan";
-        code =
-          "x = " +
-          a +
-          "\np = x > " +
-          b +
-          "\nq = x % 2 == 0\nr = " +
-          (medium ? "(not p) " : "p ") +
-          (and ? "and" : "or") +
-          " q\nprint(" +
-          blank("r") +
-          (pair ? ", p" : "") +
-          ")";
-        result = bool(truth) + (pair ? " " + bool(p) : "");
+        const flip = missing && int(0, 1) === 1;
+        code = `x = ${a}\np = ${condition}\nq = x % 2 == 0\nr = ${medium ? "(not p)" : "p"} ${and ? "and" : "or"} q\nprint(${blank(flip ? "not r" : "r")}${pair ? ", p" : ""})`;
+        result = bool(flip ? !truth : truth) + (pair ? " " + bool(p) : "");
         choices = missing
           ? ["r", "not r", "1", "0"]
           : pair
             ? ["True True", "True False", "False True", "False False"]
             : ["True", "False"];
         steps.push(
-          "p = " + bool(p) + " karena x = " + a,
-          "q = " + bool(q) + (q ? " karena x genap" : " karena x ganjil"),
-          (medium ? "not p = " + bool(left) + ". " : "") +
-            (and
-              ? "and memerlukan dua nilai True."
-              : "or memerlukan setidaknya satu True.") +
-            " r = " +
-            bool(truth),
+          `p = ${bool(p)} karena x = ${a}.`,
+          `q = ${bool(q)} karena x ${q ? "genap" : "ganjil"}.`,
+          `${bool(left)} ${and ? "and" : "or"} ${bool(q)} menghasilkan ${bool(truth)}.`,
         );
+        if (flip) steps.push("not membalik nilai r.");
         break;
       }
       case "Array": {
-        const values = shuffle([a, a + b, a + b + k, a + b + k + 1], rng),
-          index = int(0, 3);
-        code =
-          "data = [" +
-          values.join(", ") +
-          "]\n" +
-          (medium ? "data[" + index + "] += " + b + "\n" : "") +
-          "print(data[" +
-          blank(String(index)) +
-          "])";
-        result = values[index] + (medium ? b : 0);
-        choices = ["0", "1", "2", "3"];
+        const values = shuffle([a, a + b, a + b + k, a + b + k + 1], rng);
+        const data = [...values];
+        const index = int(0, 3);
+        const action = {
+          "+": "data.reverse()",
+          "-": "data.sort()",
+          "*": "data.sort(reverse=True)",
+          "//": "data[0], data[3] = data[3], data[0]",
+          "%": "data.append(data.pop(0))",
+        }[op];
+        if (op === "+") data.reverse();
+        else if (op === "-") data.sort((x, y) => x - y);
+        else if (op === "*") data.sort((x, y) => y - x);
+        else if (op === "//") [data[0], data[3]] = [data[3], data[0]];
+        else data.push(...data.splice(0, 1));
+        if (medium) data.splice(0, 4, ...data.slice(1), data[0]);
+        const negative = int(0, 1) === 1;
+        const indices = negative
+          ? ["-4", "-3", "-2", "-1"]
+          : ["0", "1", "2", "3"];
+        code = `data = [${values.join(", ")}]\n${action}${medium ? "\ndata = data[1:] + data[:1]" : ""}\nprint(data[${blank(indices[index])}])`;
+        result = data[index];
+        choices = indices;
         steps.push(
-          "Indeks pertama adalah 0.",
-          "data[" + index + "] bernilai " + values[index],
-        );
-        if (medium)
-          steps.push("Tambah " + b + " sehingga elemen ini menjadi " + result);
-        break;
-      }
-      case "Fungsi": {
-        code =
-          "def hitung(x):\n    " +
-          blank("return") +
-          " x + " +
-          b +
-          "\nprint(" +
-          (medium ? "hitung(hitung(" + a + "))" : "hitung(" + a + ")") +
-          ")";
-        result = a + b * (medium ? 2 : 1);
-        choices = ["return", "print", "def", "else"];
-        steps.push(
-          "Parameter x menerima " + a,
-          "Pemanggilan pertama mengembalikan " + (a + b),
+          {
+            "+": "Balik urutan elemen.",
+            "-": "Urutkan dari kecil ke besar.",
+            "*": "Urutkan dari besar ke kecil.",
+            "//": "Tukar elemen pertama dan terakhir.",
+            "%": "Pindahkan elemen pertama ke akhir.",
+          }[op],
         );
         if (medium)
           steps.push(
-            "Pemanggilan kedua memakai " +
-              (a + b) +
-              " sehingga hasilnya " +
-              result,
+            "Geser satu posisi ke kiri, dengan elemen pertama di akhir.",
           );
+        steps.push(
+          `data menjadi [${data.join(", ")}].`,
+          `Indeks ${indices[index]} mengambil ${result}.`,
+        );
+
+        break;
+      }
+      case "Fungsi": {
+        const call = medium ? `hitung(${x}, ${y})` : `hitung(${x})`;
+        code = `def hitung(n${medium ? ", m" : ""}):\n    return n ${operation()} ${medium ? "m" : y}\n${medium ? `hasil = ${call}\nprint(hasil * ${k})` : `print(${call})`}`;
+        result = medium ? value * k : value;
+        steps.push(
+          `Parameter n menerima ${x}` +
+            (medium ? ` dan m menerima ${y}.` : "."),
+          `Fungsi mengembalikan ${calculation}.`,
+        );
+        if (medium)
+          steps.push(`Kalikan nilai kembali dengan ${k} → ${result}.`);
+
         break;
       }
       case "String": {
@@ -248,46 +294,52 @@ export function programSource(rng: RngFn, c: Config) {
           rng,
         );
         const index = int(0, 3);
-        const text = medium ? word.toUpperCase() : word;
-        code =
-          'teks = "' +
-          word +
-          '"\n' +
-          (medium ? "teks = teks.upper()\n" : "") +
-          "print(teks[" +
-          blank(String(index)) +
-          "])";
+
+        const transforms = {
+          "+": ["teks", word, "Baca teks sesuai urutan."],
+          "-": [
+            "teks[::-1]",
+            [...word].reverse().join(""),
+            "Balik urutan huruf.",
+          ],
+          "*": [
+            "teks.upper()",
+            word.toUpperCase(),
+            "Ubah semua huruf menjadi kapital.",
+          ],
+          "//": [
+            "teks.capitalize()",
+            word[0].toUpperCase() + word.slice(1),
+            "Kapitalisasi huruf pertama.",
+          ],
+          "%": [
+            "teks[1:] + teks[:1]",
+            word.slice(1) + word[0],
+            "Geser huruf pertama ke akhir.",
+          ],
+        } as const;
+        const [expr, converted, description] = transforms[op];
+        const text = medium
+          ? converted.slice(2) + converted.slice(0, 2)
+          : converted;
+        code = `teks = "${word}"${expr === "teks" ? "" : "\nteks = " + expr}${medium ? "\nteks = teks[2:] + teks[:2]" : ""}\nprint(teks[${blank(String(index))}])`;
         result = text[index];
         choices = missing ? ["0", "1", "2", "3"] : text.split("");
-        steps.push("teks berisi " + word);
-        if (medium) steps.push("upper() mengubah teks menjadi " + text);
-        steps.push(
-          "Hitung dari indeks 0. Huruf pada indeks " +
-            index +
-            " adalah " +
-            result,
-        );
+        steps.push(description + " Hasilnya " + converted + ".");
+        if (medium)
+          steps.push(
+            "Tukar dua huruf awal dengan dua huruf akhir menjadi " + text + ".",
+          );
+        steps.push(`Indeks ${index} mengambil huruf ${result}.`);
         break;
       }
       case "Debugging": {
-        result = a * b + (medium ? k : 0);
-        code =
-          "x = " +
-          a +
-          "\nx " +
-          blank("*=") +
-          " " +
-          b +
-          (medium ? "\nx += " + k : "") +
-          "\nprint(x)";
-        if (missing) {
-          choices = ["*=", "-=", "//=", "%="];
-        } else code += "  # Klaim: " + (result + int(1, 4));
-        steps.push(
-          "x diawali dengan " + a,
-          "*= berarti kalikan dengan " + b + ", sehingga x = " + a * b,
-        );
-        if (medium) steps.push("Tambah " + k + " sehingga x = " + result);
+        result = medium ? value * 2 : value;
+        code = `x = ${x}\nx ${operation(true)} ${y}${medium ? "\nx *= 2" : ""}\nprint(x)`;
+        if (!missing) code += "  # Klaim: " + (result + int(1, 4));
+        steps.push("Nilai awal x = " + x, calculation);
+        if (medium) steps.push("Gandakan hasil menjadi " + result);
+
         break;
       }
     }

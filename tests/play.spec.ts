@@ -166,7 +166,7 @@ test("Python from existing card, guidance, review and retry", async ({
   const original = await code.innerText();
   await p.getByRole("button", { name: "Telusuri kode" }).click();
   await expect(p.getByText(/Mulai dengan x/)).toBeVisible();
-  await p.getByRole("button", { name: "0", exact: true }).click();
+  await p.keyboard.type("9999");
   await p.getByRole("button", { name: "Kirim jawaban" }).click();
   await p.getByText("Selesai").click();
   await expect(p.getByText(/print menampilkan/)).toBeVisible();

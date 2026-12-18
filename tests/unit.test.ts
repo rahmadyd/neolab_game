@@ -176,3 +176,78 @@ test("Python topics, difficulty, choices and fill-in questions", () => {
         }
       }
 });
+
+test("Operator shuffles five distinct operations per cycle, including across batches", () => {
+  for (const difficulty of ["Easy", "Medium"] as const)
+    for (const format of ["Isian", "Pilihan", "Hilang"] as const) {
+      const next = batch(
+        {
+          ...defaults("pemrograman"),
+          topic: "Operator",
+          difficulty,
+          format,
+          count: 0,
+        },
+        "operator",
+      );
+      const qs = [...next(), ...next()];
+      const ops = qs.map((q) => {
+        const code = q.program?.code.replace("___", q.answer) ?? "";
+        const [, x, y, op, extra, k] =
+          code.match(
+            /^x = (\d+)\ny = (\d+)\nprint\(\(?x (\S+) y\)?(?: ([+*]) (\d+))?\)$/,
+          ) ?? [];
+        const values: Record<string, number> = {
+          "+": +x + +y,
+          "-": +x - +y,
+          "*": +x * +y,
+          "//": Math.floor(+x / +y),
+          "%": +x % +y,
+        };
+        const n = values[op];
+        const answer =
+          extra === "*" ? n * Number(k) : extra === "+" ? n + Number(k) : n;
+        expect(
+          format === "Hilang" ? q.prompt.split(" ").at(-1) : q.answer,
+        ).toBe(String(answer));
+        expect(new Set(Object.values(values)).size).toBe(5);
+        return op;
+      });
+      for (let i = 0; i < ops.length; i += 5) {
+        expect(new Set(ops.slice(i, i + 5))).toEqual(
+          new Set(["+", "-", "*", "//", "%"]),
+        );
+        if (i) expect(ops[i]).not.toBe(ops[i - 1]);
+      }
+    }
+});
+
+test("programming topics change logic, not only literals", () => {
+  for (const topic of topics.filter((t) => t !== "Campuran"))
+    for (const difficulty of ["Easy", "Medium"] as const)
+      for (const format of ["Isian", "Pilihan", "Hilang"] as const) {
+        const qs = batch(
+          { ...defaults("pemrograman"), topic, difficulty, format },
+          "patterns",
+        )();
+        const codes = qs.map(
+          (q) => q.program?.code.replace("___", q.answer) ?? "",
+        );
+        const patterns = new Set(
+          codes.map((code) => code.replace(/\d+|"\w+"/g, "#")),
+        );
+        expect(
+          patterns.size,
+          topic + " " + difficulty + " " + format,
+        ).toBeGreaterThanOrEqual(3);
+        if (["Variabel", "Perulangan", "Fungsi", "Debugging"].includes(topic)) {
+          const ops = codes.map(
+            (code) => code.match(/(?:x |return n )(\/\/|[+*%-])=? /)?.[1],
+          );
+          for (const start of [0, 5])
+            expect(new Set(ops.slice(start, start + 5)), topic).toEqual(
+              new Set(["+", "-", "*", "//", "%"]),
+            );
+        }
+      }
+});
