@@ -17,6 +17,9 @@ import { useSession, configure, startSession } from "@/lib/session";
 
 import { paths, useGame, title, Frame, Intro, Fallback } from "./Practice";
 import { ProgramSetup } from "./ProgramSetup";
+
+const tableLimit = 20;
+
 export function Setup() {
   const game = useGame();
   if (game === "pemrograman") return <ProgramSetup />;
@@ -70,7 +73,7 @@ function Form({ game: g }: { game: Game }) {
   const table = g === "perkalian" || g === "pembagian",
     classic = isClassicWorldId(g),
     kra = g === "kraepelin";
-  const all = Array.from({ length: 20 }, (_, i) => i + 1);
+  const all = Array.from({ length: tableLimit }, (_, i) => i + 1);
   const error =
     validate(c) ||
     (timer === "-1" && !c.seconds ? "Masukkan waktu minimal 1 detik." : "");
@@ -130,7 +133,6 @@ function Form({ game: g }: { game: Game }) {
         ...(["penjumlahan", "pengurangan"].includes(g)
           ? { min: 0, max: 99 }
           : {}),
-        ...(g === "perkalian" ? { wide: true } : {}),
       };
   const pairOp = (
     {
@@ -254,6 +256,11 @@ function Form({ game: g }: { game: Game }) {
             </button>
             {classic && (
               <p className="text-center text-sm">
+                {g === "perkalian" && (
+                  <>
+                    1–{tableLimit} × 0–{quick.max} ·{" "}
+                  </>
+                )}
                 {c.count ? c.count + " soal" : "Tanpa batas soal"} ·{" "}
                 {c.seconds ? c.seconds + " detik" : "Tanpa waktu"}
               </p>

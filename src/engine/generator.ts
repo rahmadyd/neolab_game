@@ -55,10 +55,7 @@ export function batch(c: Config, seed: string) {
   const g = c.game,
     width = c.max - c.min + 1;
   const pool: number[][] = [];
-  const tables =
-    c.wide && g === "perkalian"
-      ? Array.from({ length: 99 }, (_, i) => i + 1)
-      : [...new Set(c.tables)];
+  const tables = [...new Set(c.tables)];
   const operands = g === "penjumlahan" ? c.n : 2;
   function valid(nums: number[]) {
     if (g === "pengurangan" && !c.negative && nums[0] < nums[1]) return false;

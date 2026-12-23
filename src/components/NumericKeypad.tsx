@@ -33,7 +33,7 @@ export function NumericKeypad({
 }: NumericKeypadProps) {
   return (
     <div
-      className="grid grid-cols-3 gap-2.5 w-full max-w-xs mx-auto select-none"
+      className="grid grid-cols-3 gap-2.5 w-full max-w-xs mx-auto select-none touch-manipulation"
       role="group"
       aria-label="Keypad angka"
     >

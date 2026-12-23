@@ -194,3 +194,60 @@ test("Python code completion and countdown", async ({ page: p }) => {
       await expect(p.getByRole("button", { name: /^\d+$/ })).toHaveCount(4);
   }
 });
+
+test("rapid digits and submit use the latest answer", async ({ page: p }) => {
+  await p.goto("/latihan/perkalian");
+  await p.getByText("Mode Santai").click();
+  await p.getByText(/Tabel berurutan/).click();
+  await p.getByRole("button", { name: "Tabel 12", exact: true }).click();
+  await expect(p.getByRole("heading", { name: "12 × 1" })).toBeVisible();
+  await p.keyboard.press("1");
+  await expect(p.getByLabel("Jawaban", { exact: true })).toHaveText("1");
+  await p.evaluate(() => {
+    for (const key of ["2", "Enter"])
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true }),
+      );
+  });
+  await expect(p.getByText("Benar! × 1")).toBeVisible({ timeout: 1800 });
+  await expect(p.getByRole("heading", { name: "12 × 2" })).toBeVisible();
+});
+test("fast second click on a new choice question is accepted", async ({
+  page: p,
+}) => {
+  await p.goto("/latihan/perkalian");
+  await p.getByText("Pilih Jawaban").click();
+  await p.getByText("Main Acak").click();
+  const choices = p.getByRole("button", { name: /^\d+$/ });
+  await choices.first().click();
+  await expect(p.getByText("Soal 2 / 10")).toBeVisible();
+  await choices.first().dispatchEvent("click", { detail: 2 });
+  await expect(p.getByText("Soal 3 / 10")).toBeVisible({ timeout: 1800 });
+});
+
+test("random multiplication stays within its beginner range on replay", async ({
+  page: p,
+}) => {
+  await p.goto("/latihan/perkalian");
+  await p.getByText("Mode Santai").click();
+  await expect(p.getByText(/1–20 × 0–10/)).toBeVisible();
+  await p.getByRole("button", { name: "Main Acak" }).click();
+
+  // Match each question before answering, including the first question on replay.
+  const equation = p.getByRole("heading", { name: /^\d+ × \d+$/ });
+  for (let question = 1; question <= 10; question++) {
+    await expect(p.getByText("Soal " + question + " / 10")).toBeVisible();
+    const [table, multiplier] = (await equation.innerText())
+      .split(" × ")
+      .map(Number);
+    expect(table).toBeGreaterThanOrEqual(1);
+    expect(table).toBeLessThanOrEqual(20);
+    expect(multiplier).toBeGreaterThanOrEqual(0);
+    expect(multiplier).toBeLessThanOrEqual(10);
+    await p.keyboard.type(String(table * multiplier));
+    await p.getByRole("button", { name: "Kirim jawaban" }).click();
+  }
+
+  await p.getByText("Main Lagi").click();
+  await expect(equation).toHaveText(/^(?:[1-9]|1[0-9]|20) × (?:[0-9]|10)$/);
+});

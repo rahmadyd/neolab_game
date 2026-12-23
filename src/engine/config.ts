@@ -7,7 +7,6 @@ export type Game = ClassicWorldId | LogikaGameId | "kraepelin";
 export type Config = {
   game: Game;
   firstPair?: [number, number];
-  wide?: boolean;
   count: number;
   seconds: number;
   random: boolean;

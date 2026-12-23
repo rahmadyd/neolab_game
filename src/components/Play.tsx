@@ -2,7 +2,7 @@
 import { PythonCode } from "./PythonCode";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useEffect, useEffectEvent } from "react";
+import { useState, useEffect, useEffectEvent, useRef } from "react";
 import { NeoMascot } from "./NeoMascot";
 import { NumericKeypad } from "./NumericKeypad";
 import { VisualHelpModal } from "./VisualHelpModal";
@@ -151,8 +151,14 @@ function Answer({
   id: string;
   paused: boolean;
 }) {
-  const [value, set] = useState(""),
+  const [value, display] = useState(""),
     [help, show] = useState(false);
+  // A submit event may arrive before React has rendered the last digit.
+  const buffer = useRef("");
+  function set(next: string) {
+    buffer.current = next;
+    display(next);
+  }
   const prefs = useSettings((s) => s.settings);
   const config = useSession((s) => s.config);
   const mode = useSession((s) => s.config?.mode);
@@ -167,21 +173,28 @@ function Answer({
   const remainder = q.answer.includes("sisa");
   function digit(x: string) {
     if (lane) send(x);
-    else set((v) => (v.length < 32 ? v + x : v));
+    else if (buffer.current.length < 32) set(buffer.current + x);
   }
   function erase() {
-    set((v) => (v.endsWith(" sisa ") ? v.slice(0, -6) : v.slice(0, -1)));
+    const v = buffer.current;
+    set(v.endsWith(" sisa ") ? v.slice(0, -6) : v.slice(0, -1));
   }
   const keyboard = useEffectEvent((e: KeyboardEvent) => {
     if (paused || q.options || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^\d$/.test(e.key)) {
       if (!e.repeat) digit(e.key);
     } else if (!lane && e.key === "Backspace") erase();
-    else if (!lane && e.key === "Enter" && value) {
-      if (!e.repeat) send(value);
-    } else if (!lane && e.key === "-" && !value) set("-");
-    else if (fraction && e.key === "/" && !value.includes("/")) digit("/");
-    else if (remainder && e.key === " " && !value.includes("sisa") && value)
+    else if (!lane && e.key === "Enter" && buffer.current) {
+      if (!e.repeat) send(buffer.current);
+    } else if (!lane && e.key === "-" && !buffer.current) set("-");
+    else if (fraction && e.key === "/" && !buffer.current.includes("/"))
+      digit("/");
+    else if (
+      remainder &&
+      e.key === " " &&
+      !buffer.current.includes("sisa") &&
+      buffer.current
+    )
       digit(" sisa ");
     else return;
     e.preventDefault();
@@ -247,11 +260,9 @@ function Answer({
         <div className="grid grid-cols-2 gap-3">
           {q.options.map((x) => (
             <button
-              className="chip text-xl"
+              className="chip text-xl touch-manipulation"
               key={x}
-              onClick={(e) => {
-                if (e.detail < 2) send(x);
-              }}
+              onClick={() => send(x)}
             >
               {x}
             </button>
@@ -276,7 +287,11 @@ function Answer({
               <button
                 className="chip"
                 onClick={() =>
-                  set(value.startsWith("-") ? value.slice(1) : "-" + value)
+                  set(
+                    buffer.current.startsWith("-")
+                      ? buffer.current.slice(1)
+                      : "-" + buffer.current,
+                  )
                 }
               >
                 ±
@@ -306,7 +321,7 @@ function Answer({
             onDigit={digit}
             onBackspace={erase}
             canSubmit={!!value}
-            onSubmit={() => send(value)}
+            onSubmit={() => send(buffer.current)}
           />
         </>
       )}
